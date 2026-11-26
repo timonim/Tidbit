@@ -1,165 +1,112 @@
 /**
- * E-ink MagSafe Display Controller
- * Optimized for static e-ink display with minimal user interaction
+ * TidBit E-Ink MagSafe Display Controller + Standalone Hardware Studio
+ * Clean custom SVG iconography, authentic Carta refresh physics, and spring-damped studio controls.
  */
 
-// Configuration object for easy adjustments
+// Unified bespoke hardware SVG icons (1.6px stroke, rounded geometry)
+const ICONS = {
+  calendar: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="12" rx="2.5"/><path d="M6 2v3M12 2v3M2.5 7.5h13"/></svg>',
+  bell: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 7a4.5 4.5 0 1 0-9 0c0 4.5-2 5.75-2 5.75h13s-2-1.25-2-5.75"/><path d="M7.7 15a1.5 1.5 0 0 0 2.6 0"/></svg>',
+  music: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 13.5V4.5l7.5-1.5v9"/><circle cx="5" cy="13.5" r="2"/><circle cx="12.5" cy="12" r="2"/></svg>',
+  focus: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9.5" r="6"/><path d="M9 6.5V9.5l2 1.5M7 2h4"/></svg>',
+  batteryFull: '<svg width="18" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1.5" width="15.5" height="9" rx="2"/><rect x="3" y="3.5" width="11.5" height="5" rx="0.8" fill="currentColor" stroke="none"/><path d="M18.5 4.2v3.6" stroke-linecap="round"/></svg>',
+  batteryThreeQ: '<svg width="18" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1.5" width="15.5" height="9" rx="2"/><rect x="3" y="3.5" width="8.5" height="5" rx="0.8" fill="currentColor" stroke="none"/><path d="M18.5 4.2v3.6" stroke-linecap="round"/></svg>',
+  batteryHalf: '<svg width="18" height="12" viewBox="0 0 20 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1.5" width="15.5" height="9" rx="2"/><rect x="3" y="3.5" width="5.5" height="5" rx="0.8" fill="currentColor" stroke="none"/><path d="M18.5 4.2v3.6" stroke-linecap="round"/></svg>',
+  sun: '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M9 2.2v1.6M9 14.2v1.6M2.2 9h1.6M14.2 9h1.6M4.2 4.2l1.1 1.1M12.7 12.7l1.1 1.1M13.8 4.2l-1.1 1.1M5.3 12.7l-1.1 1.1"/></svg>',
+  cloudSun: '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.2 7.2a2.5 2.5 0 0 1 4.4-1.4"/><path d="M8.5 2.5v1.1M4.5 4.2l.8.8M12.5 4.2l-.8.8"/><path d="M5.5 14h7.2a2.8 2.8 0 0 0 .3-5.58 3.6 3.6 0 0 0-6.9-1.12A2.5 2.5 0 0 0 5.5 14Z"/></svg>',
+  cloud: '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 13.5h8a2.8 2.8 0 0 0 .3-5.58A4 4 0 0 0 5.7 6.8 2.8 2.8 0 0 0 5.2 13.5Z"/></svg>',
+  rain: '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11.2h8a2.6 2.6 0 0 0 .3-5.18A3.8 3.8 0 0 0 5.6 5a2.6 2.6 0 0 0-.6 6.2Z"/><path d="M6.5 13.5l-.8 2M9.5 13.5l-.8 2M12.5 13.5l-.8 2"/></svg>',
+  moon: '<svg width="13" height="13" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 10.6A5.8 5.8 0 0 1 7.4 3.5a6 6 0 1 0 7.1 7.1Z"/></svg>',
+  snow: '<svg width="14" height="14" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><path d="M9 2.5v13M3.4 5.75l11.2 6.5M14.6 5.75l-11.2 6.5"/></svg>',
+  comment: '<svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9a6 6 0 1 1 2.2 4.65L2.5 14.5l.85-2.7A5.96 5.96 0 0 1 3 9Z"/></svg>',
+  clock: '<svg width="15" height="15" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="6.25"/><path d="M9 5.5V9l2.4 1.6"/></svg>',
+  prev: '<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="3" y="4" width="2" height="10" rx="1"/><path d="M14.2 4.4a.8.8 0 0 0-1.22-.68l-6.6 4.6a.8.8 0 0 0 0 1.36l6.6 4.6a.8.8 0 0 0 1.22-.68V4.4Z"/></svg>',
+  next: '<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="13" y="4" width="2" height="10" rx="1"/><path d="M3.8 4.4a.8.8 0 0 1 1.22-.68l6.6 4.6a.8.8 0 0 1 0 1.36l-6.6 4.6a.8.8 0 0 1-1.22-.68V4.4Z"/></svg>',
+  play: '<svg width="16" height="16" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true" style="transform:translateX(1px)"><path d="M5 3.6a.9.9 0 0 1 1.38-.76l8.2 5.4a.9.9 0 0 1 0 1.52l-8.2 5.4A.9.9 0 0 1 5 14.4V3.6Z"/></svg>',
+  pause: '<svg width="16" height="16" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="4.5" y="3.5" width="3.2" height="11" rx="1"/><rect x="10.3" y="3.5" width="3.2" height="11" rx="1"/></svg>',
+  reset: '<svg width="16" height="16" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 9a5.5 5.5 0 1 1-1.45-3.75"/><path d="M14.5 3.5v2.75h-2.75"/></svg>',
+};
+
+// Clean monochrome outline weather icons (24x24, 1.55px stroke, matching TidBit's hardware icon set)
+const WEATHER_ICONS = {
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.25"/><path d="M12 2.75v2M12 19.25v2M2.75 12h2M19.25 12h2M5.46 5.46l1.42 1.42M17.12 17.12l1.42 1.42M18.54 5.46l-1.42 1.42M6.88 17.12l-1.42 1.42"/></svg>',
+  cloudSun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.8 8.3a3.1 3.1 0 0 1 5.65 1.85c0 .78-.29 1.5-.76 2.04"/><path d="M16.35 3.25v1.4M20.5 5.2l-1 1M21.75 9.75h-1.4"/><path d="M6.4 19.25h9.2a3.15 3.15 0 0 0 .35-6.28 4.45 4.45 0 0 0-8.65-.78 3.55 3.55 0 0 0-.9 7.06Z"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 18.25h10a3.4 3.4 0 0 0 .35-6.77 4.85 4.85 0 0 0-9.4-.83 3.85 3.85 0 0 0-.95 7.6Z"/></svg>',
+  rain: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 15.25h10a3.2 3.2 0 0 0 .35-6.37 4.65 4.65 0 0 0-9.05-.8 3.65 3.65 0 0 0-1.3 7.17Z"/><path d="M8.5 18l-1 2.75M12.5 18l-1 2.75M16.5 18l-1 2.75"/></svg>',
+  snow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9.8 5.2L12 7.2l2.2-2M9.8 18.8L12 16.8l2.2 2M5.4 10.4l2.4-.6-.6-2.4M18.6 13.6l-2.4.6.6 2.4M18.6 10.4l-2.4-.6.6-2.4M5.4 13.6l2.4.6-.6 2.4"/></svg>',
+};
+
 const CONFIG = {
-  // Timing settings
-  refreshInterval: 120000,        // Widget refresh interval (2 minutes)
-  timeUpdateInterval: 60000,      // Clock update interval (1 minute)
-  demoTimeOffsetHours: 0,         // Shift the demo clock in hours; 0 shows the visitor's local time.
-
-  // Visual indicators
-  indicators: {
-    enabled: true,                // Show page indicators
-    activeColor: '#444',          // Active indicator color (Currently unused in JS, likely CSS)
-    inactiveColor: '#bbb'         // Inactive indicator color (Currently unused in JS, likely CSS)
-  },
-
-  // Widget data sources
+  refreshInterval: 120000,
+  timeUpdateInterval: 60000,
+  demoTimeOffsetHours: 0,
+  indicators: { enabled: true },
   weatherData: {
     conditions: [
-        { temp: { min: 85, max: 100 }, description: 'Heat wave today', icon: '<i class="fas fa-sun"></i>' },
-        { temp: { min: 75, max: 84 }, description: 'Warm and sunny', icon: '<i class="fas fa-sun"></i>' },
-        { temp: { min: 65, max: 74 }, description: 'Pleasant weather', icon: '<i class="fas fa-cloud-sun"></i>' },
-        { temp: { min: 55, max: 64 }, description: 'Cool and breezy', icon: '<i class="fas fa-cloud"></i>' },
-        { temp: { min: 32, max: 54 }, description: 'Cold today', icon: '<i class="fas fa-snowflake"></i>' },
-        { temp: { min: -10, max: 31 }, description: 'Freezing weather', icon: '<i class="fas fa-icicles"></i>' }
+      { temp: { min: 85, max: 100 }, description: 'Heat wave today', cue: 'Stay in shade', dither: 'sun' },
+      { temp: { min: 75, max: 84 }, description: 'Warm and sunny', cue: 'Clear evening', dither: 'sun' },
+      { temp: { min: 65, max: 74 }, description: 'Pleasant weather', cue: 'Light breeze', dither: 'cloudSun' },
+      { temp: { min: 55, max: 64 }, description: 'Cool and breezy', cue: 'Light jacket', dither: 'cloud' },
+      { temp: { min: 32, max: 54 }, description: 'Cold today', cue: 'Warm coat', dither: 'snow' },
+      { temp: { min: -10, max: 31 }, description: 'Freezing weather', cue: 'Bundle up', dither: 'snow' },
     ],
     precipitation: [
-        { chance: 90, description: 'Heavy rain expected', icon: '<i class="fas fa-cloud-showers-heavy"></i>' },
-        { chance: 70, description: 'Rain likely today', icon: '<i class="fas fa-cloud-rain"></i>' },
-        { chance: 50, description: 'Chance of rain', icon: '<i class="fas fa-cloud"></i>' },
-        { chance: 30, description: 'Slight chance of rain', icon: '<i class="fas fa-cloud-sun"></i>' },
-        { chance: 10, description: 'Clear skies ahead', icon: '<i class="fas fa-sun"></i>' }
+      { chance: 90, description: 'Heavy rain expected', cue: 'Take umbrella', dither: 'rain' },
+      { chance: 70, description: 'Rain after 4pm', cue: 'Take a jacket', dither: 'rain' },
+      { chance: 50, description: 'Chance of showers', cue: 'Light jacket', dither: 'cloud' },
+      { chance: 30, description: 'Partly cloudy', cue: 'Dry commute', dither: 'cloudSun' },
+      { chance: 10, description: 'Clear skies ahead', cue: 'No jacket', dither: 'sun' },
     ],
     location: 'New York',
     tempRange: { min: 30, max: 95 },
-    tomorrow: {
-        conditions: [
-            { temp: { min: 85, max: 100 }, description: 'Hot', icon: '<i class="fas fa-sun"></i>' },
-            { temp: { min: 75, max: 84 }, description: 'Sunny', icon: '<i class="fas fa-sun"></i>' },
-            { temp: { min: 65, max: 74 }, description: 'Pleasant', icon: '<i class="fas fa-cloud-sun"></i>' },
-            { temp: { min: 55, max: 64 }, description: 'Cool', icon: '<i class="fas fa-cloud"></i>' },
-            { temp: { min: 32, max: 54 }, description: 'Cold', icon: '<i class="fas fa-snowflake"></i>' },
-            { temp: { min: -10, max: 31 }, description: 'Freezing', icon: '<i class="fas fa-icicles"></i>' }
-        ]
-    }
   },
-
-  // This array of strings is not directly used; updateNotifications generates its own.
-  // If it's for reference or future use, it's fine. Otherwise, consider removing.
-  // notifications: [
-  //   'New message from John',
-  //   'Meeting in 30 minutes',
-  //   'Remember to drink water',
-  //   'Package delivered',
-  //   'Software update available',
-  //   'Calendar: Dentist appointment tomorrow',
-  //   'Low battery on AirPods',
-  //   'Weather alert: Rain expected',
-  //   'New email from work',
-  //   'Reminder: Call mom'
-  // ],
-
-  // Widget titles for accessibility and indicators
-  widgetTitles: [
-    'Weather & Calendar',
-    'Notifications',
-    'Media Player',
-    'Productivity'
-  ],
+  widgetTitles: ['Today', 'Shortlist', 'Music', 'Focus'],
   widgets: [
-    { id: 'combined', title: 'Weather & Calendar', icon: '<i class="fas fa-calendar-alt"></i>' },
-    { id: 'notifications', title: 'Notifications', icon: '<i class="fas fa-bell"></i>' },
-    { id: 'media', title: 'Media Player', icon: '<i class="fas fa-music"></i>' },
-    { id: 'productivity', title: 'Productivity', icon: '<i class="fas fa-brain"></i>' }
+    { id: 'combined', title: 'Today', icon: ICONS.calendar },
+    { id: 'notifications', title: 'Shortlist', icon: ICONS.bell },
+    { id: 'media', title: 'Music', icon: ICONS.music },
+    { id: 'productivity', title: 'Focus', icon: ICONS.focus },
   ],
-
-  priorities: {
-    high: {
-      label: 'High Priority',
-      color: '#e25a3d'
-    },
-    medium: {
-      label: 'Medium Priority',
-      color: '#e2b23d'
-    },
-    low: {
-      label: 'Low Priority',
-      color: '#3d8fe2'
-    }
-  },
   mediaPlayer: {
     currentTrack: 0,
     isPlaying: false,
     tracks: [
-      {
-        title: 'Midnight City',
-        artist: 'M83',
-        album: 'Hurry Up, We\'re Dreaming',
-        cover: 'images/cover-midnight-city.png'
-      },
-      {
-        title: 'Starboy',
-        artist: 'The Weeknd',
-        album: 'Starboy',
-        cover: 'images/cover-starboy.png'
-      },
-      {
-        title: 'Another Sky',
-        artist: 'Novo Amor',
-        album: 'Birthplace',
-        cover: 'images/cover-another-sky.png'
-      }
-    ]
+      { title: 'Midnight City', artist: 'M83', cover: 'images/cover-midnight-city.png' },
+      { title: 'Starboy', artist: 'The Weeknd', cover: 'images/cover-starboy.png' },
+      { title: 'Another Sky', artist: 'Novo Amor', cover: 'images/cover-another-sky.png' },
+    ],
   },
   pomodoro: {
-    workDuration: 25 * 60, // 25 minutes in seconds
-    shortBreakDuration: 5 * 60, // 5 minutes in seconds
-    longBreakDuration: 15 * 60, // 15 minutes in seconds
+    workDuration: 25 * 60,
+    shortBreakDuration: 5 * 60,
+    longBreakDuration: 15 * 60,
     sessionsBeforeLongBreak: 4,
-    currentSessionType: 'work', // 'work', 'shortBreak', 'longBreak'
+    currentSessionType: 'work',
     sessionsCompleted: 0,
-    timerId: null, // Will store setInterval ID
+    timerId: null,
     remainingTime: 25 * 60,
-    isRunning: false
-    // startTime: 0 // Removed as it was unused
+    isRunning: false,
   },
   mindfulnessPrompts: [
-    "Take three deep breaths, focusing on the sensation of air.",
-    "Notice five things you can see around you right now.",
-    "Listen for three distinct sounds in your environment.",
-    "Gently stretch your neck and shoulders.",
-    "Close your eyes for a moment and just be present.",
-    "Think of one thing you are grateful for today.",
-    "Sip some water and feel it refresh you.",
-    "Briefly step away from your screen and look at something distant.",
-    "Wiggle your toes and fingers.",
-    "Recall a pleasant memory for a moment."
+    'Step away from the desk and look at something far away.',
+    'Drink a full glass of water before the next block.',
+    'Drop your shoulders and take three slow breaths.',
+    'Walk to the window and notice the light outside.',
+    'Close your eyes for thirty quiet seconds.',
+    'Stretch your neck and unclench your jaw.',
   ],
   currentMindfulnessPromptIndex: 0,
-  // The top task from your to-do app (Todoist in the integrations list).
-  focusTask: 'Draft the proposal'
+  focusTask: 'Draft the proposal',
 };
 
-// Store element references and state
 const elements = {};
 const state = {
   isRefreshing: false,
-  batteryLevel: 0,
   currentView: 0,
   lastRefreshTime: 0,
-  rotationTimer: null // This was declared but not used. If there's no rotation timer logic, consider removing.
-  // rotationPaused: false, // Removed as unused
-  // rotationPauseTimeout: null // Removed as unused
+  isFlat: document.documentElement.classList.contains('flat'),
 };
 
-/**
- * Repeatable pseudo-random numbers for a key, so the demo shows the same
- * weather all day and the same notifications all hour, like a real feed.
- */
 function seededRandom(key) {
   let h = 2166136261;
   for (const ch of String(key)) {
@@ -175,135 +122,34 @@ function seededRandom(key) {
   };
 }
 
-/**
- * Initialize the application
- */
-function initApp() {
-  try {
-    cacheElements();
-    createScreenReaderAnnouncer(); // Create announcer element early
-    updateTime(); // Initial time update
-    updateStatusBar(); // Initial status bar update (includes battery)
-    updateAllWidgets();
-    initializeView();
-    setUpTimers();
-    setUpInteractions();
-    setupRotationEffect(); // Initialize 3D rotation
-    createPageIndicators(); // Create initial page indicators
-    updatePageIndicators(); // Update indicators for the initial view
-    initPomodoro();
-    initMindfulness();
-  } catch (error) {
-    console.error("Error initializing app:", error);
-    if (elements.content) {
-      elements.content.innerHTML = '<p class="error-message">Error loading. Please try again later.</p>';
-    }
-  }
+function getDisplayDate() {
+  const date = new Date();
+  date.setHours(date.getHours() + CONFIG.demoTimeOffsetHours);
+  return date;
 }
 
-/**
- * Set up 3D rotation effect based on mouse position
- */
-function setupRotationEffect() {
-  const iphoneMock = document.querySelector('.iphone-mock');
-  if (!iphoneMock) return;
-
-  const initialRotateX = 10;
-  const initialRotateY = 5;
-
-  document.addEventListener('mousemove', (e) => {
-    if (state.isRefreshing) return;
-
-    const rect = iphoneMock.getBoundingClientRect();
-    const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height / 2;
-
-    const distanceX = (e.clientX - centerX) / (window.innerWidth / 2);
-    const distanceY = (e.clientY - centerY) / (window.innerHeight / 2);
-
-    const rotateX = initialRotateX - (distanceY * 1.5);
-    const rotateY = initialRotateY + (distanceX * 1.5);
-    const translateZ = Math.min(Math.abs(distanceX) * 0.5, 0.5);
-
-    const isHovering =
-      e.clientX >= rect.left &&
-      e.clientX <= rect.right &&
-      e.clientY >= rect.top &&
-      e.clientY <= rect.bottom;
-
-    iphoneMock.style.transition = isHovering ? 'transform 0.2s ease-out' : 'transform 0.7s ease-out';
-
-    if (isHovering) {
-      iphoneMock.style.transform = `
-        perspective(1200px)
-        rotateX(${rotateX}deg)
-        rotateY(${rotateY}deg)
-        translateZ(${translateZ}px)
-        scale(1.005)
-      `;
-    } else {
-      iphoneMock.style.transform = `
-        perspective(1200px)
-        rotateX(${initialRotateX + (rotateX - initialRotateX) * 0.2}deg)
-        rotateY(${initialRotateY + (rotateY - initialRotateY) * 0.2}deg)
-        translateZ(0)
-        scale(1)
-      `;
-    }
-  });
-
-  document.addEventListener('mouseleave', () => {
-    iphoneMock.style.transition = 'transform 0.5s ease-out';
-    iphoneMock.style.transform = `
-      perspective(1200px)
-      rotateX(${initialRotateX}deg)
-      rotateY(${initialRotateY}deg)
-      translateZ(0)
-      scale(1)
-    `;
-  });
-}
-
-/**
- * Cache frequently accessed DOM elements
- */
 function cacheElements() {
   elements.display = document.querySelector('.epaper-display');
   elements.content = document.querySelector('.content');
   elements.screenContent = document.querySelector('.screen-content');
-
-  elements.timeEl = document.querySelector('.time');
+  elements.timeEl = document.querySelector('.status-bar .time');
+  elements.statusFocusPill = document.getElementById('statusFocusPill');
   elements.batteryStatus = document.querySelector('.battery-status');
-  // For status bar notifications (ensure these selectors match your HTML)
-  elements.notificationDot = document.querySelector('.status-bar .notification-dot'); // Example selector
-  elements.notificationCountText = document.querySelector('.status-bar .notification-count-text'); // Example selector
-
-
   elements.widgets = document.querySelectorAll('.widget');
   elements.widgetArray = Array.from(elements.widgets);
 
-  const weatherSection = document.querySelector('.weather-section, .weather');
-  const weatherValues = weatherSection ? weatherSection.querySelectorAll('.weather-details .value') : [];
-  elements.weatherIcon = weatherSection?.querySelector('.weather-icon, .icon');
-  elements.weatherTemp = weatherSection?.querySelector('.temp, .header h1, h1');
-  elements.weatherDesc = weatherSection?.querySelector('.description, .forecast');
+  const weatherSection = document.querySelector('.weather-section');
+  elements.weatherTemp = weatherSection?.querySelector('.temp');
+  elements.weatherDesc = weatherSection?.querySelector('.forecast');
   elements.weatherLocation = weatherSection?.querySelector('.location');
-  elements.weatherHighLow = weatherSection?.querySelector('.high-low');
-  elements.weatherHigh = weatherSection?.querySelector('.high') || weatherValues[0];
-  elements.weatherLow = weatherSection?.querySelector('.low') || weatherValues[1];
-  elements.weatherTomorrowPreview = weatherSection?.querySelector('.tomorrow-preview');
-  if (elements.weatherTomorrowPreview) { // Cache sub-elements if parent exists
-    elements.weatherTomorrowForecast = elements.weatherTomorrowPreview.querySelector('.forecast');
-    elements.weatherTomorrowIcon = elements.weatherTomorrowPreview.querySelector('.icon');
-  }
+  elements.weatherRange = weatherSection?.querySelector('.weather-range');
+  elements.weatherDither = weatherSection?.querySelector('.weather-dither');
 
-
-  const calendarSection = document.querySelector('.calendar-section, .calendar');
+  const calendarSection = document.querySelector('.calendar-section');
   elements.calendarWeekday = calendarSection?.querySelector('.weekday');
-  elements.calendarDay = calendarSection?.querySelector('.day, .header h1, h1');
+  elements.calendarDay = calendarSection?.querySelector('.day');
   elements.calendarMonth = calendarSection?.querySelector('.month');
   elements.calendarEvents = calendarSection?.querySelector('.events');
-
 
   elements.pomodoroTime = document.querySelector('.pomodoro-time');
   elements.pomodoroSessionType = document.querySelector('.pomodoro-session-type');
@@ -311,403 +157,115 @@ function cacheElements() {
   elements.pomodoroPauseBtn = document.querySelector('.pomodoro-pause');
   elements.pomodoroResetBtn = document.querySelector('.pomodoro-reset');
   elements.pomodoroSessionsCompleted = document.querySelector('.pomodoro-sessions-completed');
-
+  elements.focusProgress = document.getElementById('focusProgress');
   elements.focusTask = document.querySelector('.focus__task');
   elements.focusNote = document.querySelector('.focus__note');
-  elements.mindfulnessPromptText = document.querySelector('.mindfulness-prompt-text');
-  elements.newPromptButton = document.querySelector('.mindfulness-new-prompt-btn');
 }
 
-/**
- * Create page indicators with icons instead of dots
- */
-function createPageIndicators() {
-  if (!CONFIG.indicators.enabled || !elements.screenContent) return;
-
-  const indicatorContainer = document.createElement('div');
-  indicatorContainer.className = 'page-indicators';
-  indicatorContainer.setAttribute('aria-hidden', 'true');
-
-  CONFIG.widgets.forEach((widget, index) => {
-    const indicator = document.createElement('div');
-    indicator.className = 'page-indicator';
-    if (index === state.currentView) {
-      indicator.classList.add('active');
-    }
-    indicator.setAttribute('data-index', index);
-    indicator.innerHTML = widget.icon;
-
-    indicator.addEventListener('click', (e) => {
-      e.stopPropagation();
-      navigateToView(index);
-      simulateEinkRefresh();
-    });
-
-    indicatorContainer.appendChild(indicator);
-  });
-
-  elements.screenContent.appendChild(indicatorContainer);
-  elements.pageIndicators = indicatorContainer;
-  updateNotificationBadge(indicatorContainer); // Initial badge update
-}
-
-/**
- * Update notification badge on the notification icon in page indicators
- */
-function updateNotificationBadge(container) {
-  if (!container) return;
-
-  const notificationWidgetConfig = CONFIG.widgets.find(w => w.id === 'notifications');
-  if (!notificationWidgetConfig) return;
-
-  const notificationIndex = CONFIG.widgets.indexOf(notificationWidgetConfig);
-  const notificationIndicator = container.querySelector(`[data-index="${notificationIndex}"]`);
-  if (!notificationIndicator) return;
-
-  // Get notification count from the widget header itself for accuracy
-  const notificationsWidget = document.querySelector('.widget.notifications'); // Assuming widget has class 'notifications'
-  const notificationsCountEl = notificationsWidget ? notificationsWidget.querySelector('.notifications-count') : null;
-  const count = notificationsCountEl ? parseInt(notificationsCountEl.textContent, 10) : 0;
-
-
-  let badge = notificationIndicator.querySelector('.notification-badge');
-  if (count > 0) {
-    if (!badge) {
-      badge = document.createElement('div');
-      badge.className = 'notification-badge';
-      notificationIndicator.style.position = 'relative'; // Ensure badge can be positioned
-      notificationIndicator.appendChild(badge);
-    }
-    badge.textContent = count;
-  } else {
-    if (badge) {
-      badge.remove();
-    }
-  }
-}
-
-/**
- * Update page indicators to reflect current view
- */
-function updatePageIndicators() {
-  const indicators = elements.pageIndicators?.querySelectorAll('.page-indicator');
-  if (!indicators) return;
-
-  indicators.forEach((indicator, index) => {
-    indicator.classList.toggle('active', index === state.currentView);
-  });
-  updateNotificationBadge(elements.pageIndicators);
-}
-
-/**
- * Announce messages to screen readers
- */
-function announceToScreenReader(message) {
-  const announcer = document.getElementById('sr-announcer');
-  if (announcer) {
-    announcer.textContent = message;
-  }
-}
-
-/**
- * Update notification indicators in the status bar
- */
-function updateStatusBarNotifications() {
-  // Ensure elements.notificationDot and elements.notificationCountText are valid selectors
-  // matching your HTML structure for the status bar.
-  if (!elements.notificationDot || !elements.notificationCountText) return;
-
-  const importantCount = (state.importantNotifications || []).filter(notificationText => {
-    const lowerNotification = notificationText.toLowerCase();
-    const importantKeywords = ['meeting', 'reminder', 'alert', 'battery low', 'message from', 'call', 'deadline', 'urgent', 'emergency'];
-    const nonCriticalKeywords = ['update available', 'app store', 'new version', 'subscription', 'newsletter'];
-    return importantKeywords.some(keyword => lowerNotification.includes(keyword)) &&
-           !nonCriticalKeywords.some(keyword => lowerNotification.includes(keyword));
-  }).length;
-
-
-  elements.notificationDot.classList.toggle('active', importantCount > 0);
-  elements.notificationCountText.textContent = importantCount > 0 ? importantCount : '';
-}
-
-/**
- * Update notifications widget
- */
-function updateNotifications() {
-  const notificationWidget = document.querySelector('.widget.notifications'); // Target specific widget
-  if (!notificationWidget) return;
-  const notificationList = notificationWidget.querySelector('.notification-list');
-  if (!notificationList) return;
-
-  const importantNotificationTypes = [
-    { type: 'message', icon: '<i class="fas fa-comment"></i>', category: 'Messages', texts: ['John: Are we still meeting today?', 'Message from Emma: Check this before lunch'] },
-    { type: 'calendar', icon: '<i class="fas fa-calendar-alt"></i>', category: 'Reminders', texts: ['Meeting with design team at 2PM', 'Project deadline on Friday'] },
-    { type: 'reminder', icon: '<i class="fas fa-clock"></i>', category: 'Reminders', texts: ['Reminder: Take medication', 'Reminder: Call mom'] },
-    { type: 'weather', icon: '<i class="fas fa-cloud-sun-rain"></i>', category: 'Alerts', texts: ['Weather alert: Rain expected this afternoon', 'Weather alert: High winds advisory'] },
-    { type: 'battery', icon: '<i class="fas fa-battery-quarter"></i>', category: 'Alerts', texts: ['Battery low: AirPods at 15%', 'Battery low: Apple Watch needs charging'] }
-  ];
-
-  const now = getDisplayDate();
-  const rnd = seededRandom(`notifications ${now.toDateString()} ${now.getHours()}`);
-  const count = Math.floor(rnd() * 3) + 1; // 1-3 important notifications
-  const quietCount = Math.floor(rnd() * 4) + 2;
-  const generatedNotifications = [];
-
-  for (let i = 0; i < count; i++) {
-    const typeIndex = Math.floor(rnd() * importantNotificationTypes.length);
-    const notificationType = importantNotificationTypes[typeIndex];
-    const textIndex = Math.floor(rnd() * notificationType.texts.length);
-    const text = notificationType.texts[textIndex];
-    const minutes = Math.floor(rnd() * 60) + 1;
-    const timeText = minutes === 1 ? '1m ago' : `${minutes}m ago`;
-
-    generatedNotifications.push({
-      text,
-      time: timeText,
-      icon: notificationType.icon,
-      type: notificationType.type,
-      category: notificationType.category
-    });
-  }
-
-  const notificationsCountHeader = notificationWidget.querySelector('.notifications-count');
-  if (notificationsCountHeader) {
-    notificationsCountHeader.textContent = generatedNotifications.length.toString().padStart(2, '0');
-  }
-
-  const title = notificationWidget.querySelector('.header .title');
-  if (title) title.textContent = 'From people you chose';
-
-  const categories = {};
-  generatedNotifications.forEach(notification => {
-    if (!categories[notification.category]) categories[notification.category] = [];
-    categories[notification.category].push(notification);
-  });
-
-  let notificationsHTML = '';
-  Object.keys(categories).forEach(category => {
-    notificationsHTML += `
-      <li class="notification-category">
-        <span class="category-label">${category}</span>
-        ${categories[category].map(notification => `
-          <div class="notification-item">
-            <div class="notification-icon">${notification.icon}</div>
-            <div class="notification-content">
-              <span class="notification-text">${notification.text}</span>
-              <span class="notification-time">${notification.time}</span>
-            </div>
-          </div>
-        `).join('')}
-      </li>
-    `;
-  });
-  // Everything else is counted, never shown: it waits for the phone.
-  notificationsHTML += `<li class="notification-held">${quietCount} more held for later</li>`;
-
-  notificationList.innerHTML = notificationsHTML;
-
-  // Store raw text for badges without interrupting the display.
-  state.importantNotifications = generatedNotifications
-    .slice(0, Math.min(generatedNotifications.length, 5))
-    .map(notification => notification.text);
-
-  updateNotificationBadge(elements.pageIndicators); // Update badge on page indicator
-  updateStatusBarNotifications(); // Update status bar indicators
-}
-
-
-/**
- * Initialize the view to show the first widget
- */
-function initializeView() {
-  elements.widgetArray.forEach(widget => widget.style.display = 'none');
-  if (elements.widgetArray.length > 0) {
-    elements.widgetArray[0].style.display = 'flex';
-    state.currentView = 0;
-  }
-  updatePageIndicators();
-}
-
-/**
- * Set up timers for regular updates
- */
-function setUpTimers() {
-  updateStatusBar(); // Initial call
-  setInterval(updateStatusBar, CONFIG.timeUpdateInterval);
-
-  setInterval(() => {
-    if (state.isRefreshing) return;
-
-    // const now = Date.now(); // Not strictly needed if the condition below is removed
-    // if (now - state.lastRefreshTime < CONFIG.refreshInterval / 2) return; // Removed for clarity
-
-    updateRandomWidget();
-    simulateEinkRefresh();
-    state.lastRefreshTime = Date.now(); // Update last refresh time
-  }, CONFIG.refreshInterval);
-}
-
-/**
- * Set up minimal interaction handlers
- */
-function setUpInteractions() {
-  if (elements.display) {
-    let touchStartX = 0;
-    elements.display.addEventListener('touchstart', (e) => {
-      touchStartX = e.touches[0].clientX;
-    }, { passive: true });
-
-    elements.display.addEventListener('touchend', (e) => {
-      const touchEndX = e.changedTouches[0].clientX;
-      const deltaX = touchEndX - touchStartX;
-      if (Math.abs(deltaX) > 50) { // Swipe threshold
-        if (deltaX > 0) showPreviousView();
-        else showNextView();
-        simulateEinkRefresh();
-      }
-    }, { passive: true });
-  }
-
-  document.addEventListener('keydown', (e) => {
-    let refreshNeeded = false;
-    switch (e.key) {
-      case 'r': case 'R':
-        e.preventDefault();
-        updateAllWidgets();
-        refreshNeeded = true;
-        break;
-      case 'ArrowRight':
-        e.preventDefault();
-        showNextView();
-        refreshNeeded = true;
-        break;
-      case 'ArrowLeft':
-        e.preventDefault();
-        showPreviousView();
-        refreshNeeded = true;
-        break;
-      case '1': case '2': case '3': case '4': case '5':
-        const index = parseInt(e.key) - 1;
-        if (index >= 0 && index < elements.widgetArray.length) {
-          navigateToView(index);
-          refreshNeeded = true;
-        }
-        break;
-    }
-    if (refreshNeeded) simulateEinkRefresh();
-  });
-}
-
-/**
- * Navigate directly to a specific view
- */
-function navigateToView(index) {
-  if (!elements.widgetArray || index < 0 || index >= elements.widgetArray.length) return;
-
-  elements.widgetArray.forEach(widget => widget.style.display = 'none');
-  state.currentView = index;
-  elements.widgetArray[state.currentView].style.display = 'flex';
-  updatePageIndicators();
-  announceViewChange();
-}
-
-/**
- * Announce the current view for screen readers
- */
-function announceViewChange() {
-  const titles = CONFIG.widgetTitles;
-  if (titles && titles[state.currentView]) {
-    announceToScreenReader(`Showing ${titles[state.currentView]}`);
-  }
-}
-
-/**
- * Create a screen reader announcer element
- */
 function createScreenReaderAnnouncer() {
   let announcer = document.getElementById('sr-announcer');
   if (!announcer) {
     announcer = document.createElement('div');
     announcer.id = 'sr-announcer';
     announcer.setAttribute('aria-live', 'polite');
-    announcer.style.position = 'absolute';
-    announcer.style.left = '-9999px'; // Visually hidden
-    announcer.style.width = '1px';
-    announcer.style.height = '1px';
-    announcer.style.overflow = 'hidden';
     document.body.appendChild(announcer);
   }
   return announcer;
 }
 
-/**
- * Show the next view in the rotation
- */
+function announceToScreenReader(message) {
+  const announcer = document.getElementById('sr-announcer');
+  if (announcer) announcer.textContent = message;
+}
+
+function createPageIndicators() {
+  if (!CONFIG.indicators.enabled || !elements.screenContent) return;
+  const container = document.createElement('div');
+  container.className = 'page-indicators';
+  container.setAttribute('role', 'group');
+  container.setAttribute('aria-label', 'Display screens');
+
+  CONFIG.widgets.forEach((widget, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'page-indicator';
+    btn.setAttribute('aria-label', widget.title);
+    btn.setAttribute('data-index', String(index));
+    btn.innerHTML = widget.icon;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      navigateToView(index);
+      simulateEinkRefresh();
+    });
+    container.appendChild(btn);
+  });
+
+  elements.screenContent.appendChild(container);
+  elements.pageIndicators = container;
+  updatePageIndicators();
+}
+
+function updateNotificationBadge(container) {
+  if (!container) return;
+  const idx = CONFIG.widgets.findIndex((w) => w.id === 'notifications');
+  const indicator = container.querySelector(`[data-index="${idx}"]`);
+  if (!indicator) return;
+
+  const focusActive = CONFIG.pomodoro.isRunning && CONFIG.pomodoro.currentSessionType === 'work';
+  const countEl = document.querySelector('.widget.notifications .notifications-count');
+  const count = focusActive ? 0 : (countEl ? parseInt(countEl.textContent, 10) : 0);
+
+  let badge = indicator.querySelector('.notification-badge');
+  if (count > 0) {
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.className = 'notification-badge';
+      indicator.appendChild(badge);
+    }
+    badge.textContent = String(count);
+  } else if (badge) {
+    badge.remove();
+  }
+}
+
+function updatePageIndicators() {
+  const indicators = elements.pageIndicators?.querySelectorAll('.page-indicator');
+  if (indicators) {
+    indicators.forEach((btn, i) => {
+      const active = i === state.currentView;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+    updateNotificationBadge(elements.pageIndicators);
+  }
+  // Sync standalone studio dock pills
+  document.querySelectorAll('#dockScreens .dock-pill').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.screen) === state.currentView));
+  });
+}
+
+function navigateToView(index) {
+  if (!elements.widgetArray || index < 0 || index >= elements.widgetArray.length) return;
+  elements.widgetArray.forEach((w, i) => {
+    w.style.display = i === index ? 'flex' : 'none';
+  });
+  state.currentView = index;
+  updatePageIndicators();
+  announceToScreenReader(`Showing ${CONFIG.widgetTitles[index] || 'screen'}`);
+}
+
 function showNextView() {
-  if (!elements.widgetArray || elements.widgetArray.length === 0) return;
   navigateToView((state.currentView + 1) % elements.widgetArray.length);
 }
 
-/**
- * Show the previous view in the rotation
- */
 function showPreviousView() {
-  if (!elements.widgetArray || elements.widgetArray.length === 0) return;
   navigateToView((state.currentView - 1 + elements.widgetArray.length) % elements.widgetArray.length);
 }
 
-/**
- * Update a random widget to simulate real-world data changes
- */
-function updateRandomWidget() {
-  const updatableWidgets = ['combined', 'notifications', 'media']; // IDs of widgets that can be randomly updated
-  const widgetIdToUpdate = updatableWidgets[Math.floor(Math.random() * updatableWidgets.length)];
-
-  switch (widgetIdToUpdate) {
-    case 'combined':
-      updateWeather();
-      updateCalendar();
-      break;
-    case 'notifications':
-      updateNotifications();
-      break;
-    case 'media':
-      updateMedia(); // Update with current track, or could be random new track
-      break;
-  }
-}
-
-/**
- * Update all widgets with fresh data
- */
-function updateAllWidgets() {
-  updateTime(); // Ensures status bar time is fresh
-  updateWeather();
-  updateCalendar();
-  updateNotifications();
-  updateMedia();
-  // Potentially update Pomodoro display if it's part of a widget being directly updated
-  // For now, Pomodoro updates are self-contained or triggered by its controls.
-}
-
-/**
- * Update the time display in the status bar
- */
-function updateTime() {
-  if (elements.timeEl) { // Combined into updateStatusBar
-      updateStatusBar();
-  }
-}
-
-/**
- * Simulate an e-ink refresh.
- * Full: the panel inverts, goes black, goes white, then shows the new image.
- * Partial (small changes such as a timer tick): one faint flicker.
- */
 function simulateEinkRefresh(full = true) {
   const display = elements.display;
   if (!display || state.isRefreshing) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   if (!display.querySelector('.eink-flash')) {
     const flash = document.createElement('div');
@@ -717,461 +275,251 @@ function simulateEinkRefresh(full = true) {
   }
 
   const frames = full
-    ? [['invert', 70], ['black', 90], ['white', 90]]
-    : [['ghost', 60]];
+    ? [['invert', 65], ['black', 80], ['white', 85]]
+    : [['ghost', 55]];
 
   state.isRefreshing = true;
-  let index = 0;
-  const next = () => {
-    if (index >= frames.length) {
+  let idx = 0;
+  const step = () => {
+    if (idx >= frames.length) {
       delete display.dataset.flash;
       state.isRefreshing = false;
       return;
     }
-    const [frame, duration] = frames[index++];
+    const [frame, dur] = frames[idx++];
     display.dataset.flash = frame;
-    setTimeout(next, duration);
+    setTimeout(step, dur);
   };
-  next();
+  step();
 }
 
-/**
- * Update weather widget with simulated data
- */
-function updateWeather() {
-  if (!elements.weatherTemp || !elements.weatherDesc || !elements.weatherIcon || !elements.weatherLocation) return;
-
-  const { conditions, precipitation, location, tempRange } = CONFIG.weatherData;
-  const rnd = seededRandom(`weather ${getDisplayDate().toDateString()}`);
-  const temp = Math.round(48 + rnd() * 30);
-
-  const condition = conditions.find(c => temp >= c.temp.min && temp <= c.temp.max) || conditions[0];
-  const rainy = precipitation.filter(p => p.chance >= 50);
-  const weatherInfo = rnd() < 0.35 ? rainy[Math.floor(rnd() * rainy.length)] : condition;
-
-  const highTemp = Math.min(temp + 3 + Math.floor(rnd() * 5), tempRange.max);
-  const lowTemp = Math.max(temp - 6 - Math.floor(rnd() * 5), tempRange.min);
-
-  elements.weatherTemp.textContent = `${temp}°`;
-  elements.weatherDesc.textContent = weatherInfo.description;
-  elements.weatherIcon.innerHTML = weatherInfo.icon;
-  elements.weatherLocation.textContent = location;
-  if (elements.weatherHighLow) elements.weatherHighLow.textContent = `High ${highTemp}° • Low ${lowTemp}°`;
-  if (elements.weatherHigh) elements.weatherHigh.textContent = `${highTemp}°`;
-  if (elements.weatherLow) elements.weatherLow.textContent = `${lowTemp}°`;
-
-  if (elements.weatherTomorrowPreview && elements.weatherTomorrowForecast && elements.weatherTomorrowIcon) {
-    const tempDiff = Math.floor(rnd() * 15) - 7;
-    const tomorrowTemp = Math.min(Math.max(temp + tempDiff, tempRange.min), tempRange.max);
-    const tomorrowCondition = CONFIG.weatherData.tomorrow.conditions.find(
-        c => tomorrowTemp >= c.temp.min && tomorrowTemp <= c.temp.max
-    ) || CONFIG.weatherData.tomorrow.conditions[0];
-
-    elements.weatherTomorrowForecast.textContent = `${tomorrowTemp}° • ${tomorrowCondition.description}`;
-    elements.weatherTomorrowIcon.innerHTML = tomorrowCondition.icon;
+function updateStatusBar() {
+  if (elements.timeEl) {
+    elements.timeEl.textContent = getDisplayDate().toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }
+  if (elements.statusFocusPill) {
+    const focusActive = CONFIG.pomodoro.isRunning && CONFIG.pomodoro.currentSessionType === 'work';
+    elements.statusFocusPill.hidden = !focusActive;
+  }
+  if (elements.batteryStatus) {
+    const dayNumber = Math.floor(getDisplayDate().getTime() / 86400000);
+    const daysLeft = 21 - (dayNumber % 14);
+    const icon = daysLeft <= 7 ? ICONS.batteryHalf : daysLeft <= 14 ? ICONS.batteryThreeQ : ICONS.batteryFull;
+    elements.batteryStatus.innerHTML = `<span class="battery-icon" aria-hidden="true">${icon}</span><span class="battery-level">${daysLeft} ${daysLeft === 1 ? 'day' : 'days'}</span>`;
   }
 }
 
-/**
- * Update calendar widget with current date and events
- */
-function updateCalendar() {
-  if (!elements.calendarWeekday || !elements.calendarDay || !elements.calendarMonth || !elements.calendarEvents) return;
+function updateWeather() {
+  if (!elements.weatherTemp || !elements.weatherDesc) return;
+  const { conditions, precipitation, location, tempRange } = CONFIG.weatherData;
+  const rnd = seededRandom(`weather ${getDisplayDate().toDateString()}`);
+  const temp = Math.round(52 + rnd() * 24);
+  const condition = conditions.find((c) => temp >= c.temp.min && temp <= c.temp.max) || conditions[2];
+  const rainy = precipitation.filter((p) => p.chance >= 50);
+  const weatherInfo = rnd() < 0.35 ? rainy[Math.floor(rnd() * rainy.length)] : condition;
 
-  const now = getDisplayDate();
-  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const highTemp = Math.min(temp + 4 + Math.floor(rnd() * 4), tempRange.max);
+  const lowTemp = Math.max(temp - 7 - Math.floor(rnd() * 4), tempRange.min);
 
-  elements.calendarWeekday.textContent = weekdays[now.getDay()];
-  elements.calendarDay.textContent = now.getDate();
-  elements.calendarMonth.textContent = now.toLocaleString('default', { month: 'short' }).toUpperCase();
-  updateCalendarEvents(now);
+  elements.weatherTemp.textContent = `${temp}°`;
+  elements.weatherDesc.textContent = weatherInfo.description;
+  if (elements.weatherLocation) elements.weatherLocation.textContent = location;
+  if (elements.weatherRange) elements.weatherRange.textContent = `${lowTemp}°–${highTemp}° · ${weatherInfo.cue}`;
+  if (elements.weatherDither) elements.weatherDither.innerHTML = WEATHER_ICONS[weatherInfo.dither] || WEATHER_ICONS.cloud;
 }
 
-/**
- * Update calendar events based on time of day
- */
-function updateCalendarEvents(date) {
-  if (!elements.calendarEvents) return;
-
-  const sampleEvents = {
-    morning: [
-      { time: '09:00', text: 'Team Standup', priority: 'high' },
-      { time: '11:30', text: 'Client Meeting', priority: 'medium' }
-    ],
-    afternoon: [
-      { time: '14:30', text: 'Project Review', priority: 'medium' },
-      { time: '16:00', text: 'Team Coffee', priority: 'low' }
-    ]
-  };
-
-  const generateEventHTML = (events, category) => `
-    <div class="event-category">
-      <span class="category-label">${category}</span>
-      ${events.map(event => `
-        <div class="event priority-${event.priority}">
-          <div class="priority-indicator" style="background-color: ${CONFIG.priorities[event.priority]?.color || '#ccc'};"></div>
-          <span class="time">${event.time}</span>
-          <span class="text">${event.text}</span>
-        </div>
-      `).join('')}
-    </div>
-  `;
-  const events = [...sampleEvents.morning, ...sampleEvents.afternoon];
-  elements.calendarEvents.innerHTML = `
-    <div class="next-action">Next: ${getNextCalendarAction(date, events)}</div>
-    ${generateEventHTML(sampleEvents.morning, 'Morning')}
-    ${generateEventHTML(sampleEvents.afternoon, 'Afternoon')}
-  `;
+function getEventDate(date, time) {
+  const [hours, minutes] = time.split(':').map(Number);
+  const d = new Date(date);
+  d.setHours(hours, minutes, 0, 0);
+  return d;
 }
 
-function getNextCalendarAction(date, events) {
+function getNextCalendarItem(date, events) {
   let upcoming = events
-    .map(event => ({ ...event, date: getEventDate(date, event.time) }))
-    .filter(event => event.date >= date)
+    .map((ev) => ({ ...ev, date: getEventDate(date, ev.time), tomorrow: false }))
+    .filter((ev) => ev.date >= date)
     .sort((a, b) => a.date - b.date)[0];
 
   if (!upcoming) {
     const tomorrow = new Date(date);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    upcoming = events.map(event => ({ ...event, date: getEventDate(tomorrow, event.time) }))[0];
+    upcoming = { ...events[0], date: getEventDate(tomorrow, events[0].time), tomorrow: true };
   }
 
-  if (upcoming.date.toDateString() !== date.toDateString()) return `Tomorrow ${upcoming.time} ${upcoming.text}`;
-
-  const minutesUntil = Math.max(1, Math.ceil((upcoming.date - date) / 60000));
-  if (minutesUntil < 60) return `${upcoming.text} in ${minutesUntil}m`;
-  return `${upcoming.time} ${upcoming.text}`;
+  let kicker;
+  if (upcoming.tomorrow) {
+    kicker = `Tomorrow · ${upcoming.time}`;
+  } else {
+    const mins = Math.max(1, Math.ceil((upcoming.date - date) / 60000));
+    kicker = mins < 60 ? `In ${mins}m · ${upcoming.time}` : `Next · ${upcoming.time}`;
+  }
+  return { item: upcoming, kicker };
 }
 
-function getEventDate(date, time) {
-  const [hours, minutes] = time.split(':').map(Number);
-  const eventDate = new Date(date);
-  eventDate.setHours(hours, minutes, 0, 0);
-  return eventDate;
+function updateCalendar() {
+  if (!elements.calendarWeekday || !elements.calendarDay || !elements.calendarMonth || !elements.calendarEvents) return;
+  const now = getDisplayDate();
+  const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  elements.calendarWeekday.textContent = weekdays[now.getDay()];
+  elements.calendarDay.textContent = String(now.getDate());
+  elements.calendarMonth.textContent = now.toLocaleString('en-US', { month: 'short' });
+
+  const schedule = [
+    { time: '09:00', text: 'Team Standup', room: 'Room 4', priority: 'high' },
+    { time: '11:30', text: 'Client Meeting', room: 'Studio B', priority: 'medium' },
+    { time: '14:30', text: 'Project Review', room: 'Room 2', priority: 'medium' },
+    { time: '16:00', text: 'Team Coffee', room: 'Lounge', priority: 'low' },
+  ];
+
+  const { item: nextItem, kicker } = getNextCalendarItem(now, schedule);
+  // Show only upcoming events after nextItem — never past meetings under "Later today"
+  let following;
+  let groupHeading;
+  if (nextItem.tomorrow) {
+    following = schedule.slice(1);
+    groupHeading = 'Tomorrow';
+  } else {
+    following = schedule.filter((ev) => getEventDate(now, ev.time) > nextItem.date);
+    if (following.length > 0) {
+      groupHeading = 'Later today';
+    } else {
+      following = schedule.slice(0, 3);
+      groupHeading = 'Tomorrow';
+    }
+  }
+
+  elements.calendarEvents.innerHTML = `
+    <div class="next-action">
+      <span class="next-action__top"><span>${kicker}</span><em>${nextItem.room}</em></span>
+      <strong class="next-action__title">${nextItem.text}</strong>
+    </div>
+    <div class="event-category">
+      <span class="category-label">${groupHeading}</span>
+      ${following.map((ev) => `
+        <div class="event priority-${ev.priority}">
+          <div class="priority-indicator"></div>
+          <span class="time">${ev.time}</span>
+          <span class="text">${ev.text}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
 }
 
-function getDisplayDate() {
-  const date = new Date();
-  date.setHours(date.getHours() + CONFIG.demoTimeOffsetHours);
-  return date;
+function updateNotifications() {
+  const widget = document.querySelector('.widget.notifications');
+  const list = widget?.querySelector('.notification-list');
+  if (!widget || !list) return;
+
+  const pool = [
+    { icon: ICONS.comment, category: 'Messages', texts: ['Emma: Running five minutes late, start without me', 'Sam: Got groceries, home by 7'] },
+    { icon: ICONS.calendar, category: 'Reminders', texts: ['Standup moved to room 4', 'Design critique starts in 15m'] },
+    { icon: ICONS.clock, category: 'Reminders', texts: ['Call Mom before dinner', 'Leave for the station at 5:20'] },
+  ];
+
+  const now = getDisplayDate();
+  const rnd = seededRandom(`notifications ${now.toDateString()} ${now.getHours()}`);
+  const count = Math.floor(rnd() * 2) + 2;
+  const quietCount = Math.floor(rnd() * 8) + 12;
+  const items = [];
+
+  for (let i = 0; i < count; i++) {
+    const entry = pool[i % pool.length];
+    const text = entry.texts[Math.floor(rnd() * entry.texts.length)];
+    const mins = Math.floor(rnd() * 28) + 2;
+    items.push({ icon: entry.icon, category: entry.category, text, time: `${mins}m ago` });
+  }
+
+  const focusActive = CONFIG.pomodoro.isRunning && CONFIG.pomodoro.currentSessionType === 'work';
+  const held = quietCount + (focusActive ? items.length : 0);
+  if (focusActive) items.length = 0;
+
+  const countEl = widget.querySelector('.notifications-count');
+  if (countEl) countEl.textContent = String(items.length).padStart(2, '0');
+
+  const titleEl = widget.querySelector('.header .title');
+  if (titleEl) titleEl.textContent = focusActive ? 'Focus is on' : 'From people you chose';
+
+  const grouped = {};
+  items.forEach((it) => {
+    (grouped[it.category] ||= []).push(it);
+  });
+
+  let html = '';
+  Object.entries(grouped).forEach(([cat, group]) => {
+    html += `
+      <li class="notification-category">
+        <span class="category-label">${cat}</span>
+        ${group.map((n) => `
+          <div class="notification-item">
+            <div class="notification-icon">${n.icon}</div>
+            <div class="notification-content">
+              <span class="notification-text">${n.text}</span>
+              <span class="notification-time">${n.time}</span>
+            </div>
+          </div>`).join('')}
+      </li>`;
+  });
+
+  const until = new Date(now.getTime() + CONFIG.pomodoro.remainingTime * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  html += `<li class="notification-held">${focusActive ? `${held} held · quiet until ${until}` : `${held} held · next check 5:00 PM`}</li>`;
+  list.innerHTML = html;
+  updateNotificationBadge(elements.pageIndicators);
 }
 
-/**
- * Update media widget
- */
 function updateMedia(direction = 'none') {
-  const mediaWidget = document.querySelector('.widget.media'); // Target specific media widget
-  if (!mediaWidget) return;
-
+  const widget = document.querySelector('.widget.media');
+  if (!widget) return;
   let { currentTrack, tracks, isPlaying } = CONFIG.mediaPlayer;
-
-  if (direction === 'next') {
-    currentTrack = (currentTrack + 1) % tracks.length;
-  } else if (direction === 'prev') {
-    currentTrack = (currentTrack - 1 + tracks.length) % tracks.length;
-  }
+  if (direction === 'next') currentTrack = (currentTrack + 1) % tracks.length;
+  else if (direction === 'prev') currentTrack = (currentTrack - 1 + tracks.length) % tracks.length;
   CONFIG.mediaPlayer.currentTrack = currentTrack;
+
   const track = tracks[currentTrack];
-
-  if (!track) { // Should not happen if tracks array is not empty
-      mediaWidget.innerHTML = '<p>No track selected.</p>';
-      return;
-  }
-
-  mediaWidget.innerHTML = `
+  widget.innerHTML = `
     <div class="media-content">
       <img src="${track.cover}" alt="${track.title} album cover" class="album-cover">
       <div class="track-info">
         <h2 class="track-title">${track.title}</h2>
         <span class="text">${track.artist}</span>
+        <span class="track-meta">AirPods Pro · ${currentTrack + 1} of ${tracks.length}</span>
       </div>
       <div class="controls">
-        <button class="prev" aria-label="Previous track"><i class="fas fa-step-backward"></i></button>
-        <button class="play ${isPlaying ? 'playing' : ''}" aria-label="${isPlaying ? 'Pause' : 'Play'}">
-          <i class="fas fa-${isPlaying ? 'pause' : 'play'}"></i>
-        </button>
-        <button class="next" aria-label="Next track"><i class="fas fa-step-forward"></i></button>
+        <button type="button" class="prev" aria-label="Previous track">${ICONS.prev}</button>
+        <button type="button" class="play ${isPlaying ? 'playing' : ''}" aria-label="${isPlaying ? 'Pause' : 'Play'}">${isPlaying ? ICONS.pause : ICONS.play}</button>
+        <button type="button" class="next" aria-label="Next track">${ICONS.next}</button>
       </div>
-    </div>
-  `;
-  setupMediaControls(mediaWidget); // Pass mediaWidget to scope controls
-}
+    </div>`;
 
-/**
- * Set up media control button functionality
- */
-function setupMediaControls(mediaWidgetInstance) { // Takes the specific media widget instance
-  if (!mediaWidgetInstance) return;
-
-  const playButton = mediaWidgetInstance.querySelector('.play');
-  const prevButton = mediaWidgetInstance.querySelector('.prev');
-  const nextButton = mediaWidgetInstance.querySelector('.next');
-
-  playButton?.addEventListener('click', (e) => {
+  widget.querySelector('.play')?.addEventListener('click', (e) => {
     e.stopPropagation();
     CONFIG.mediaPlayer.isPlaying = !CONFIG.mediaPlayer.isPlaying;
-    playButton.classList.toggle('playing', CONFIG.mediaPlayer.isPlaying);
-    playButton.innerHTML = `<i class="fas fa-${CONFIG.mediaPlayer.isPlaying ? 'pause' : 'play'}"></i>`;
-    playButton.setAttribute('aria-label', CONFIG.mediaPlayer.isPlaying ? 'Pause' : 'Play');
-    simulateEinkRefresh();
+    updateMedia('none');
+    simulateEinkRefresh(false);
   });
-
-  prevButton?.addEventListener('click', (e) => {
+  widget.querySelector('.prev')?.addEventListener('click', (e) => {
     e.stopPropagation();
     updateMedia('prev');
     simulateEinkRefresh();
   });
-
-  nextButton?.addEventListener('click', (e) => {
+  widget.querySelector('.next')?.addEventListener('click', (e) => {
     e.stopPropagation();
     updateMedia('next');
     simulateEinkRefresh();
   });
 }
 
+/* ---------- Pomodoro Focus Timer ---------- */
 
-/**
- * Update the status bar with time and battery information
- */
-function updateStatusBar() {
-  if (elements.timeEl) {
-    const now = getDisplayDate();
-    elements.timeEl.textContent = now.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    });
-  }
-
-  if (elements.batteryStatus) {
-    // E-ink sips power, so TidBit reports its charge in days, counting down slowly.
-    const dayNumber = Math.floor(getDisplayDate().getTime() / 86400000);
-    const daysLeft = 21 - (dayNumber % 14);
-    let batteryIconClass = 'fas fa-battery-full';
-    if (daysLeft <= 7) batteryIconClass = 'fas fa-battery-half';
-    else if (daysLeft <= 14) batteryIconClass = 'fas fa-battery-three-quarters';
-
-    elements.batteryStatus.innerHTML = `
-      <span class="battery-icon"><i class="${batteryIconClass}"></i></span>
-      <span class="battery-level">${daysLeft} days</span>
-    `;
-  }
-  updateStatusBarNotifications(); // Also update notification indicators in status bar
+function getCurrentSessionTotalDuration() {
+  const t = CONFIG.pomodoro.currentSessionType;
+  return t === 'work' ? CONFIG.pomodoro.workDuration : t === 'shortBreak' ? CONFIG.pomodoro.shortBreakDuration : CONFIG.pomodoro.longBreakDuration;
 }
-
-// Initialize app when DOM content is loaded
-document.addEventListener('DOMContentLoaded', initApp);
-
-/**
- * ===================================================================================
- * POMODORO TIMER LOGIC
- * ===================================================================================
- */
-
-function initPomodoro() {
-  if (!elements.pomodoroStartBtn || !elements.pomodoroPauseBtn || !elements.pomodoroResetBtn) {
-    console.warn('Pomodoro elements not found. Skipping Pomodoro initialization.');
-    return;
-  }
-  console.log('Initializing Pomodoro timer...');
-
-  if (CONFIG.pomodoro.timerId) {
-    clearInterval(CONFIG.pomodoro.timerId);
-    CONFIG.pomodoro.timerId = null;
-  }
-
-  CONFIG.pomodoro.isRunning = false;
-  CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.workDuration;
-  CONFIG.pomodoro.currentSessionType = 'work';
-  CONFIG.pomodoro.sessionsCompleted = 0;
-
-  console.log('Initial Pomodoro time value for display:', CONFIG.pomodoro.remainingTime);
-
-  // Ensure listeners are clean before adding
-  elements.pomodoroStartBtn.removeEventListener('click', startPomodoro);
-  elements.pomodoroPauseBtn.removeEventListener('click', pausePomodoro);
-  elements.pomodoroResetBtn.removeEventListener('click', resetPomodoro);
-
-  elements.pomodoroStartBtn.addEventListener('click', startPomodoro);
-  elements.pomodoroPauseBtn.addEventListener('click', pausePomodoro);
-  elements.pomodoroResetBtn.addEventListener('click', resetPomodoro);
-
-  elements.pomodoroStartBtn.style.display = 'inline-flex';
-  elements.pomodoroPauseBtn.style.display = 'none';
-
-  updatePomodoroDisplay();
-  // simulateEinkRefresh(); // Refreshing on init might be too much if part of a larger init refresh.
-                           // Consider if this specific refresh is needed or if main initApp refresh is enough.
-}
-
-function startPomodoro() {
-  if (CONFIG.pomodoro.isRunning) return;
-  console.log("Attempting to start Pomodoro timer...");
-
-  // If session ended and user clicks start for the new session type.
-  // remainingTime should already be set by handlePomodoroSessionEnd.
-  // This check is more for an unexpected state or resuming a paused timer that was at 0.
-  if (CONFIG.pomodoro.remainingTime <= 0) {
-      if (CONFIG.pomodoro.currentSessionType === 'work') {
-          CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.workDuration;
-      } else if (CONFIG.pomodoro.currentSessionType === 'shortBreak') {
-          CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.shortBreakDuration;
-      } else if (CONFIG.pomodoro.currentSessionType === 'longBreak') {
-          CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.longBreakDuration;
-      }
-  }
-
-
-  if (CONFIG.pomodoro.timerId) { // Clear any existing stray timer
-    clearInterval(CONFIG.pomodoro.timerId);
-  }
-
-  CONFIG.pomodoro.isRunning = true;
-  elements.pomodoroStartBtn.style.display = 'none';
-  elements.pomodoroPauseBtn.style.display = 'inline-flex';
-
-  const pomodoroTimer = document.querySelector('.pomodoro-timer');
-  if (pomodoroTimer) pomodoroTimer.classList.add('running');
-
-  console.log("Pomodoro timer started. Remaining time:", CONFIG.pomodoro.remainingTime);
-
-  const pomodoroWidget = document.querySelector('.widget.productivity .pomodoro-timer');
-  if (pomodoroWidget) pomodoroWidget.classList.add('running');
-
-  updatePomodoroDisplay(); // Update display immediately
-  simulateEinkRefresh();   // Refresh e-ink to show running state
-
-  CONFIG.pomodoro.timerId = setInterval(() => {
-    if (!CONFIG.pomodoro.isRunning) { // Double check, in case pause was called without clearing interval
-      console.log("Timer tick while paused - interval should have been cleared.");
-      clearInterval(CONFIG.pomodoro.timerId);
-      CONFIG.pomodoro.timerId = null;
-      return;
-    }
-
-    CONFIG.pomodoro.remainingTime--;
-    // console.log("Timer tick! Remaining time:", CONFIG.pomodoro.remainingTime); // Can be verbose
-
-    if (CONFIG.pomodoro.remainingTime < 0) { // Should be caught by <= 0, but as safeguard
-        console.log("Timer reached zero or negative, ending session.");
-        CONFIG.pomodoro.remainingTime = 0; // Correct to 0 before handling end
-        handlePomodoroSessionEnd();
-        return; // Exit interval callback
-    }
-    
-    // The screen shows whole minutes, so it only needs redrawing once a minute.
-    if (CONFIG.pomodoro.remainingTime % 60 === 0 || CONFIG.pomodoro.remainingTime === 0) {
-      updatePomodoroDisplay();
-      simulateEinkRefresh(false);
-    }
-
-    if (CONFIG.pomodoro.remainingTime === 0) {
-        console.log("Timer reached exactly zero, ending session.");
-        handlePomodoroSessionEnd(); // This will clear the interval
-        // No return here, as handlePomodoroSessionEnd clears the interval.
-        // However, the interval callback will still finish its current execution.
-    }
-  }, 1000);
-}
-
-function pausePomodoro() {
-  if (!CONFIG.pomodoro.isRunning) return;
-  CONFIG.pomodoro.isRunning = false;
-  console.log("Pausing Pomodoro timer. Remaining time:", CONFIG.pomodoro.remainingTime);
-
-  if (CONFIG.pomodoro.timerId) {
-    clearInterval(CONFIG.pomodoro.timerId);
-    CONFIG.pomodoro.timerId = null;
-  }
-
-  elements.pomodoroStartBtn.style.display = 'inline-flex';
-  elements.pomodoroPauseBtn.style.display = 'none';
-
-  const pomodoroTimer = document.querySelector('.pomodoro-timer');
-  if (pomodoroTimer) pomodoroTimer.classList.remove('running');
-
-  updatePomodoroDisplay(); // Reflect paused state
-
-  const pomodoroWidget = document.querySelector('.widget.productivity .pomodoro-timer'); // Be more specific
-  if (pomodoroWidget) pomodoroWidget.classList.remove('running');
-
-  announceToScreenReader('Pomodoro timer paused.');
-  simulateEinkRefresh();
-}
-
-function resetPomodoro() {
-  console.log("Resetting Pomodoro timer.");
-  CONFIG.pomodoro.isRunning = false;
-  if (CONFIG.pomodoro.timerId) {
-    clearInterval(CONFIG.pomodoro.timerId);
-    CONFIG.pomodoro.timerId = null;
-  }
-
-  CONFIG.pomodoro.currentSessionType = 'work';
-  CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.workDuration;
-  CONFIG.pomodoro.sessionsCompleted = 0; // Reset sessions completed count
-
-  elements.pomodoroStartBtn.style.display = 'inline-flex';
-  elements.pomodoroPauseBtn.style.display = 'none';
-
-  const pomodoroTimer = document.querySelector('.pomodoro-timer');
-  if (pomodoroTimer) pomodoroTimer.classList.remove('running');
-
-  updatePomodoroDisplay();
-
-  const pomodoroWidget = document.querySelector('.widget.productivity .pomodoro-timer');
-  if (pomodoroWidget) pomodoroWidget.classList.remove('running');
-
-  announceToScreenReader('Pomodoro timer reset.');
-  simulateEinkRefresh();
-}
-
-function handlePomodoroSessionEnd() {
-  console.log(`${CONFIG.pomodoro.currentSessionType} session ended.`);
-  CONFIG.pomodoro.isRunning = false; // Ensure it's marked as not running
-  if (CONFIG.pomodoro.timerId) {
-    clearInterval(CONFIG.pomodoro.timerId);
-    CONFIG.pomodoro.timerId = null;
-  }
-
-  announceToScreenReader(`${CONFIG.pomodoro.currentSessionType} session ended.`);
-
-  if (CONFIG.pomodoro.currentSessionType === 'work') {
-    CONFIG.pomodoro.sessionsCompleted++;
-    if (CONFIG.pomodoro.sessionsCompleted % CONFIG.pomodoro.sessionsBeforeLongBreak === 0) {
-      CONFIG.pomodoro.currentSessionType = 'longBreak';
-      CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.longBreakDuration;
-    } else {
-      CONFIG.pomodoro.currentSessionType = 'shortBreak';
-      CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.shortBreakDuration;
-    }
-    CONFIG.currentMindfulnessPromptIndex = (CONFIG.currentMindfulnessPromptIndex + 1) % CONFIG.mindfulnessPrompts.length;
-  } else { // End of a break
-    CONFIG.pomodoro.currentSessionType = 'work';
-    CONFIG.pomodoro.remainingTime = CONFIG.pomodoro.workDuration;
-  }
-
-  updatePomodoroDisplay();
-  elements.pomodoroStartBtn.style.display = 'inline-flex'; // Show start button for next session
-  elements.pomodoroPauseBtn.style.display = 'none';
-
-  const pomodoroTimer = document.querySelector('.pomodoro-timer');
-  if (pomodoroTimer) pomodoroTimer.classList.remove('running');
-
-
-  // Announce next step clearly
-  let nextStepMessage = '';
-  if (CONFIG.pomodoro.currentSessionType === 'work') {
-    nextStepMessage = 'Break finished. Time for a work session. Press Start when ready.';
-  } else if (CONFIG.pomodoro.currentSessionType === 'shortBreak') {
-    nextStepMessage = 'Work session finished. Time for a short break. Press Start when ready.';
-  } else if (CONFIG.pomodoro.currentSessionType === 'longBreak') {
-    nextStepMessage = 'Work session finished. Time for a long break. Press Start when ready.';
-  }
-  announceToScreenReader(nextStepMessage);
-  simulateEinkRefresh(); // Refresh display for new session state
-}
-
 
 function updatePomodoroDisplay() {
   if (!elements.pomodoroTime || !elements.pomodoroSessionType || !elements.pomodoroSessionsCompleted) return;
@@ -1180,118 +528,364 @@ function updatePomodoroDisplay() {
   const isBreak = p.currentSessionType !== 'work';
   const isReady = !p.isRunning && p.remainingTime === total;
 
-  // Whole minutes only: an e-ink screen shouldn't tick through seconds.
-  elements.pomodoroTime.textContent = String(Math.ceil(p.remainingTime / 60));
-
+  elements.pomodoroTime.textContent = String(Math.max(1, Math.ceil(p.remainingTime / 60)));
   const names = { work: 'Focus', shortBreak: 'Short break', longBreak: 'Long break' };
   elements.pomodoroSessionType.textContent = names[p.currentSessionType] + (!p.isRunning && !isReady ? ' · paused' : '');
 
-  // Four sessions to a long break, one dot each.
   const done = p.sessionsCompleted % p.sessionsBeforeLongBreak;
-  elements.pomodoroSessionsCompleted.innerHTML = Array.from({ length: p.sessionsBeforeLongBreak },
-    (_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('');
+  elements.pomodoroSessionsCompleted.innerHTML = Array.from({ length: p.sessionsBeforeLongBreak }, (_, i) => `<i class="${i < done ? 'on' : ''}"></i>`).join('');
   elements.pomodoroSessionsCompleted.setAttribute('aria-label', `${done} of ${p.sessionsBeforeLongBreak} sessions done`);
 
-  // Work shows the top task; a break shows something to do away from the screen.
+  if (elements.focusProgress) {
+    const elapsedRatio = Math.max(0, Math.min(1, (total - p.remainingTime) / Math.max(1, total)));
+    const filled = Math.round(elapsedRatio * 12);
+    elements.focusProgress.innerHTML = Array.from({ length: 12 }, (_, i) => `<i class="${i < filled ? 'on' : ''}"></i>`).join('');
+  }
+
+  if (elements.statusFocusPill) {
+    elements.statusFocusPill.hidden = !(p.isRunning && p.currentSessionType === 'work');
+  }
+
   if (elements.focusTask) {
-    elements.focusTask.textContent = isBreak
-      ? CONFIG.mindfulnessPrompts[CONFIG.currentMindfulnessPromptIndex]
-      : CONFIG.focusTask;
+    elements.focusTask.textContent = isBreak ? CONFIG.mindfulnessPrompts[CONFIG.currentMindfulnessPromptIndex] : CONFIG.focusTask;
   }
   if (elements.focusNote) {
-    const until = new Date(getDisplayDate().getTime() + p.remainingTime * 1000)
-      .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const until = new Date(getDisplayDate().getTime() + p.remainingTime * 1000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
     if (p.isRunning) elements.focusNote.textContent = isBreak ? `Back to focus at ${until}` : `Notifications held until ${until}`;
-    else if (isReady) elements.focusNote.textContent = isBreak ? 'Press play to start the break' : 'Press play to hold notifications';
+    else if (isReady) elements.focusNote.textContent = isBreak ? 'Tap play to start the break' : 'Tap play to hold notifications';
     else elements.focusNote.textContent = 'Paused. Notifications come through.';
   }
-
-  const focus = document.querySelector('.focus');
-  if (focus) focus.classList.toggle('running', p.isRunning);
 }
 
-function updatePomodoroProgressIndicator() {
-  const productivityWidget = document.querySelector('.widget.productivity');
-  if (!productivityWidget) return;
-  const progressContainer = productivityWidget.querySelector('.pomodoro-progress-indicator');
-  if (!progressContainer) return;
+function startPomodoro() {
+  const p = CONFIG.pomodoro;
+  if (p.isRunning) return;
+  if (p.remainingTime <= 0) p.remainingTime = getCurrentSessionTotalDuration();
+  clearInterval(p.timerId);
+  p.isRunning = true;
+  elements.pomodoroStartBtn.style.display = 'none';
+  elements.pomodoroPauseBtn.style.display = 'grid';
+  updateNotifications();
+  updatePomodoroDisplay();
+  simulateEinkRefresh();
 
-  const totalDuration = getCurrentSessionTotalDuration();
-  if (totalDuration <= 0) { // Avoid division by zero
-      progressContainer.textContent = '[□□□□□□□□□□]'; // Empty bar
-      progressContainer.setAttribute('aria-valuenow', '0');
-      progressContainer.setAttribute('aria-valuetext', '0% complete');
+  p.timerId = setInterval(() => {
+    if (!p.isRunning) return;
+    p.remainingTime--;
+    if (p.remainingTime <= 0) {
+      p.remainingTime = 0;
+      handlePomodoroSessionEnd();
       return;
-  }
-
-  const elapsedTime = totalDuration - CONFIG.pomodoro.remainingTime;
-  const percentComplete = Math.max(0, Math.min(100, (elapsedTime / totalDuration) * 100));
-
-  const progressBarWidth = 10;
-  const filledPositions = Math.floor((percentComplete / 100) * progressBarWidth);
-  let progressText = '[';
-  for (let i = 0; i < progressBarWidth; i++) {
-    progressText += i < filledPositions ? '■' : '□';
-  }
-  progressText += ']';
-
-  progressContainer.textContent = progressText;
-  progressContainer.setAttribute('aria-valuenow', String(Math.round(percentComplete)));
-  progressContainer.setAttribute('aria-valuetext', `${Math.round(percentComplete)}% complete`);
+    }
+    if (p.remainingTime % 60 === 0) {
+      updatePomodoroDisplay();
+      simulateEinkRefresh(false);
+    }
+  }, 1000);
 }
 
-function getCurrentSessionTotalDuration() {
-  switch (CONFIG.pomodoro.currentSessionType) {
-    case 'work': return CONFIG.pomodoro.workDuration;
-    case 'shortBreak': return CONFIG.pomodoro.shortBreakDuration;
-    case 'longBreak': return CONFIG.pomodoro.longBreakDuration;
-    default: return 0;
-  }
+function pausePomodoro() {
+  const p = CONFIG.pomodoro;
+  if (!p.isRunning) return;
+  p.isRunning = false;
+  clearInterval(p.timerId);
+  p.timerId = null;
+  elements.pomodoroStartBtn.style.display = 'grid';
+  elements.pomodoroPauseBtn.style.display = 'none';
+  updateNotifications();
+  updatePomodoroDisplay();
+  simulateEinkRefresh();
 }
 
-/**
- * ===================================================================================
- * MINDFULNESS MOMENT LOGIC
- * ===================================================================================
- */
-function initMindfulness() {
-  // Prompts show on the focus screen during breaks; pick a fresh one each time a break starts.
-  CONFIG.currentMindfulnessPromptIndex = Math.floor(Math.random() * CONFIG.mindfulnessPrompts.length);
+function resetPomodoro() {
+  const p = CONFIG.pomodoro;
+  p.isRunning = false;
+  clearInterval(p.timerId);
+  p.timerId = null;
+  p.currentSessionType = 'work';
+  p.remainingTime = p.workDuration;
+  p.sessionsCompleted = 0;
+  elements.pomodoroStartBtn.style.display = 'grid';
+  elements.pomodoroPauseBtn.style.display = 'none';
+  updateNotifications();
+  updatePomodoroDisplay();
+  simulateEinkRefresh();
 }
 
-function showNewMindfulnessPrompt(announce = true) {
-  if (!elements.mindfulnessPromptText || !CONFIG.mindfulnessPrompts || CONFIG.mindfulnessPrompts.length === 0) {
-    if(elements.mindfulnessPromptText) elements.mindfulnessPromptText.textContent = 'No mindfulness prompts available.';
-    return;
-  }
-
-  let newPromptIndex = CONFIG.currentMindfulnessPromptIndex;
-  if (CONFIG.mindfulnessPrompts.length > 1) {
-    do {
-      newPromptIndex = Math.floor(Math.random() * CONFIG.mindfulnessPrompts.length);
-    } while (newPromptIndex === CONFIG.currentMindfulnessPromptIndex);
-  } else if (CONFIG.mindfulnessPrompts.length === 1) {
-    newPromptIndex = 0; // Only one prompt
-  }
-
-  CONFIG.currentMindfulnessPromptIndex = newPromptIndex;
-  const newPrompt = CONFIG.mindfulnessPrompts[newPromptIndex];
-  elements.mindfulnessPromptText.textContent = newPrompt;
-
-  if (announce) {
-    announceToScreenReader(`New mindfulness prompt: ${newPrompt}`);
-    simulateEinkRefresh();
-  }
-}
-
-// Optional: Keep the debug timer if you're still actively debugging Pomodoro.
-// Otherwise, it can be commented out or removed for a "production" version.
-function debugPomodoroTimer() {
-  if (CONFIG.pomodoro.isRunning) {
-    // console.log(`POMODORO DEBUG (is Running: ${CONFIG.pomodoro.isRunning}): ${CONFIG.pomodoro.remainingTime}s left in ${CONFIG.pomodoro.currentSessionType}. Timer ID: ${CONFIG.pomodoro.timerId}`);
+function handlePomodoroSessionEnd() {
+  const p = CONFIG.pomodoro;
+  p.isRunning = false;
+  clearInterval(p.timerId);
+  p.timerId = null;
+  if (p.currentSessionType === 'work') {
+    p.sessionsCompleted++;
+    p.currentSessionType = p.sessionsCompleted % p.sessionsBeforeLongBreak === 0 ? 'longBreak' : 'shortBreak';
+    p.remainingTime = getCurrentSessionTotalDuration();
+    CONFIG.currentMindfulnessPromptIndex = (CONFIG.currentMindfulnessPromptIndex + 1) % CONFIG.mindfulnessPrompts.length;
   } else {
-    // console.log(`POMODORO DEBUG (is Paused/Stopped): ${CONFIG.pomodoro.remainingTime}s left in ${CONFIG.pomodoro.currentSessionType}. Timer ID: ${CONFIG.pomodoro.timerId}`);
+    p.currentSessionType = 'work';
+    p.remainingTime = p.workDuration;
   }
-  setTimeout(debugPomodoroTimer, 5000); // Check every 5 seconds
+  elements.pomodoroStartBtn.style.display = 'grid';
+  elements.pomodoroPauseBtn.style.display = 'none';
+  updateNotifications();
+  updatePomodoroDisplay();
+  simulateEinkRefresh();
 }
-// setTimeout(debugPomodoroTimer, 2000); // Start the debug monitor
+
+function initPomodoro() {
+  if (!elements.pomodoroStartBtn) return;
+  elements.pomodoroStartBtn.innerHTML = ICONS.play;
+  elements.pomodoroPauseBtn.innerHTML = ICONS.pause;
+  elements.pomodoroResetBtn.innerHTML = ICONS.reset;
+  elements.pomodoroStartBtn.addEventListener('click', startPomodoro);
+  elements.pomodoroPauseBtn.addEventListener('click', pausePomodoro);
+  elements.pomodoroResetBtn.addEventListener('click', resetPomodoro);
+  updatePomodoroDisplay();
+}
+
+/* ---------- Standalone Interactive Hardware Studio ---------- */
+
+function initStudio() {
+  if (state.isFlat) return;
+
+  const rig = document.getElementById('deviceRig');
+  const mock = document.getElementById('iphoneMock');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Responsive scale so the full 375x783 iPhone always has generous gallery margin above the dock
+  function fitDevice() {
+    const stage = document.querySelector('.studio-stage');
+    if (!stage || !rig) return;
+    const barH = document.querySelector('.studio-bar')?.getBoundingClientRect().height || 56;
+    const dockH = document.querySelector('.studio-dock')?.getBoundingClientRect().height || 64;
+    const availH = Math.max(260, window.innerHeight - barH - dockH - 56);
+    const availW = Math.max(200, window.innerWidth - 40);
+    const scale = Math.min(availH / 783, availW / 375, 0.86);
+    rig.style.setProperty('--rig-scale', String(Math.max(0.42, scale)));
+    rig.style.transform = `scale(${Math.max(0.42, scale).toFixed(4)})`;
+  }
+  fitDevice();
+  addEventListener('resize', fitDevice);
+
+  // Breathing concentric zen ripples around the phone (matching the homepage hero)
+  const rippleCanvas = document.getElementById('studioRipple');
+  if (rippleCanvas && mock) {
+    const rctx = rippleCanvas.getContext('2d');
+    if (rctx) {
+      const BREATH = 10000;
+      let rw = 0;
+      let rh = 0;
+      let lastR = 0;
+
+      const sizeRipple = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        rw = window.innerWidth;
+        rh = window.innerHeight;
+        rippleCanvas.width = Math.round(rw * dpr);
+        rippleCanvas.height = Math.round(rh * dpr);
+        rctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+
+      const drawRing = (x, y, w, h, r) => {
+        r = Math.min(r, w / 2, h / 2);
+        rctx.beginPath();
+        rctx.moveTo(x + r, y);
+        rctx.arcTo(x + w, y, x + w, y + h, r);
+        rctx.arcTo(x + w, y + h, x, y + h, r);
+        rctx.arcTo(x, y + h, x, y, r);
+        rctx.arcTo(x, y, x + w, y, r);
+        rctx.closePath();
+        rctx.stroke();
+      };
+
+      const drawRipple = (t) => {
+        rctx.clearRect(0, 0, rw, rh);
+        const p = mock.getBoundingClientRect();
+        if (!p.width || !p.height) return;
+        const cx = p.left + p.width / 2;
+        const cy = p.top + p.height / 2;
+        const hw = p.width / 2;
+        const hh = p.height / 2;
+        const light = document.documentElement.dataset.light || 'daylight';
+        const rgb = light === 'daylight' ? '31, 25, 22' : light === 'night' ? '204, 220, 234' : '244, 237, 230';
+        const peak = light === 'daylight' ? 0.068 : light === 'night' ? 0.055 : 0.082;
+        const breath = reduceMotion ? 0.5 : (1 - Math.cos((t / BREATH) * Math.PI * 2)) / 2;
+        const gap = 28 + breath * 5;
+        const reach = Math.max(rw, rh) * 0.72;
+        rctx.lineWidth = 1;
+        for (let off = 22 + breath * 10; off < reach; off += gap) {
+          const a = peak * Math.pow(1 - off / reach, 1.55);
+          if (a < 0.004) break;
+          rctx.strokeStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
+          drawRing(cx - hw - off, cy - hh - off, (hw + off) * 2, (hh + off) * 2, Math.min(hw, hh) * 0.35 + off * 0.9);
+        }
+      };
+
+      sizeRipple();
+      addEventListener('resize', () => { sizeRipple(); drawRipple(performance.now()); });
+
+      if (reduceMotion) {
+        drawRipple(0);
+        new MutationObserver(() => drawRipple(0)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-light'] });
+      } else {
+        const tickRipple = (t) => {
+          requestAnimationFrame(tickRipple);
+          if (document.hidden || t - lastR < 33) return;
+          lastR = t;
+          drawRipple(t);
+        };
+        requestAnimationFrame(tickRipple);
+      }
+    }
+  }
+
+  // Spring-damped subtle 3D tilt following pointer
+  if (mock && !reduceMotion) {
+    let targetRx = 5;
+    let targetRy = -8;
+    let curRx = targetRx;
+    let curRy = targetRy;
+
+    addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const nx = (e.clientX / innerWidth - 0.5) * 2;
+      const ny = (e.clientY / innerHeight - 0.5) * 2;
+      targetRy = -6 + nx * 12;
+      targetRx = 4 - ny * 8;
+    }, { passive: true });
+
+    document.addEventListener('mouseleave', () => {
+      targetRx = 5;
+      targetRy = -8;
+    });
+
+    function animateTilt() {
+      curRx += (targetRx - curRx) * 0.08;
+      curRy += (targetRy - curRy) * 0.08;
+      mock.style.transform = `rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
+      requestAnimationFrame(animateTilt);
+    }
+    requestAnimationFrame(animateTilt);
+  }
+
+  document.querySelectorAll('#dockScreens .dock-pill').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      navigateToView(Number(btn.dataset.screen));
+      simulateEinkRefresh();
+    });
+  });
+
+  const themeColors = { daylight: '#ebe6de', lamp: '#1c1613', night: '#100e0d' };
+  const setLight = (mode) => {
+    document.documentElement.dataset.light = mode;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColors[mode] || '#ebe6de');
+    document.querySelectorAll('#dockLight .dock-pill').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.light === mode));
+    });
+  };
+  setLight(document.documentElement.dataset.light || 'daylight');
+  document.querySelectorAll('#dockLight .dock-pill').forEach((btn) => {
+    btn.addEventListener('click', () => setLight(btn.dataset.light));
+  });
+
+  const btnDetach = document.getElementById('btnDetach');
+  const toggleDetach = () => {
+    const detached = mock.classList.toggle('is-detached');
+    btnDetach.setAttribute('aria-pressed', String(detached));
+    btnDetach.querySelector('span').textContent = detached ? 'Snap back' : 'Detach';
+    announceToScreenReader(detached ? 'TidBit detached from MagSafe' : 'TidBit snapped onto MagSafe');
+  };
+  btnDetach?.addEventListener('click', toggleDetach);
+
+  document.getElementById('btnRefresh')?.addEventListener('click', () => {
+    updateAllWidgets();
+    simulateEinkRefresh(true);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'd' || e.key === 'D') {
+      e.preventDefault();
+      toggleDetach();
+    }
+  });
+}
+
+function updateAllWidgets() {
+  updateStatusBar();
+  updateWeather();
+  updateCalendar();
+  updateNotifications();
+  updateMedia();
+}
+
+function setUpInteractions() {
+  if (elements.display) {
+    let touchStartX = 0;
+    elements.display.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+    }, { passive: true });
+    elements.display.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 48) {
+        dx > 0 ? showPreviousView() : showNextView();
+        simulateEinkRefresh();
+      }
+    }, { passive: true });
+  }
+
+  // Keyboard shortcuts switch immediately without flash delay (Emil remove-animations rule);
+  // R explicitly runs a full e-ink refresh cycle.
+  document.addEventListener('keydown', (e) => {
+    switch (e.key) {
+      case 'r':
+      case 'R':
+        e.preventDefault();
+        updateAllWidgets();
+        simulateEinkRefresh(true);
+        break;
+      case 'ArrowRight':
+        e.preventDefault();
+        showNextView();
+        break;
+      case 'ArrowLeft':
+        e.preventDefault();
+        showPreviousView();
+        break;
+      case '1':
+      case '2':
+      case '3':
+      case '4':
+        navigateToView(parseInt(e.key, 10) - 1);
+        break;
+    }
+  });
+}
+
+function initApp() {
+  cacheElements();
+  createScreenReaderAnnouncer();
+  updateAllWidgets();
+  initPomodoro();
+  createPageIndicators();
+
+  const screen = new URLSearchParams(location.search).get('screen');
+  const idx = CONFIG.widgets.findIndex((w) => w.id === screen);
+  navigateToView(Math.max(0, idx));
+
+  setInterval(updateStatusBar, CONFIG.timeUpdateInterval);
+  setInterval(() => {
+    if (state.isRefreshing) return;
+    updateNotifications();
+    simulateEinkRefresh(false);
+  }, CONFIG.refreshInterval);
+
+  setUpInteractions();
+  initStudio();
+}
+
+// Expose API for parent homepage iframe
+window.navigateToView = navigateToView;
+window.simulateEinkRefresh = simulateEinkRefresh;
+
+document.addEventListener('DOMContentLoaded', initApp);
