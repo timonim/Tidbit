@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="description" content="Try the interactive TidBit e-ink MagSafe display on iPhone 18 Pro. Test ambient lighting, MagSafe attachment, and explore all four screens.">
-    <meta name="theme-color" content="#ede8e0">
-    <title>TidBit | Interactive display</title>
+    <meta name="theme-color" content="#dcd6cc">
+    <title>TidBit | Live studio</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +19,13 @@
             const layer = params.get('layer');
             if (layer) root.dataset.layer = layer;
             const hi = params.get('hi');
-            if (hi) root.dataset.hi = hi;
+            if (hi === 'auto') {
+                const syncHi = () => { root.dataset.hi = window.innerWidth >= 600 ? '2' : '1'; };
+                syncHi();
+                window.addEventListener('resize', syncHi);
+            } else if (hi) {
+                root.dataset.hi = hi;
+            }
             const light = params.get('light');
             if (light && ['daylight', 'lamp', 'night'].includes(light)) {
                 root.dataset.light = light;

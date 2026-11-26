@@ -45,12 +45,12 @@
     --ring-lo: #5d687e;
     --rim: rgba(232, 240, 252, 0.58);
 
-    /* Studio light defaults (daylight) */
-    --studio-bg: #ebe6de;
+    /* Studio light defaults (daylight — calm dimmed stone-paper) */
+    --studio-bg: #dcd6cc;
     --studio-fg: #1f1916;
-    --studio-muted: #61564f;
-    --studio-line: rgba(31, 25, 22, 0.13);
-    --studio-glass: rgba(248, 245, 239, 0.86);
+    --studio-muted: #574e47;
+    --studio-line: rgba(31, 25, 22, 0.15);
+    --studio-glass: rgba(232, 227, 218, 0.88);
     --dock-track: rgba(31, 25, 22, 0.065);
     --dock-track-inset: rgba(31, 25, 22, 0.09);
     --dock-hi: rgba(255, 255, 255, 0.82);
@@ -131,7 +131,7 @@ a,
 
 body {
     background-color: var(--studio-bg);
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='s' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.05' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.12 0 0 0 0 0.08 0 0 0 0.075 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23s)'/%3E%3C/svg%3E");
+    background-image: url("images/tex/tex-paper-grain.png");
     background-size: 180px 180px;
     color: var(--studio-fg);
     display: grid;
@@ -143,7 +143,7 @@ body {
 
 html:not(.flat)[data-light="lamp"] body,
 html:not(.flat)[data-light="night"] body {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='d' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.45' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.94 0 0 0 0 0.90 0 0 0 0 0.85 0 0 0 0.036 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23d)'/%3E%3C/svg%3E");
+    background-image: url("images/tex/tex-ink.png");
     background-size: 160px 160px;
 }
 
@@ -369,6 +369,43 @@ html:not(.flat) .device-rig {
         inset 0 1px 0 var(--dock-hi);
     max-width: calc(100vw - 24px);
     transition: background-color 320ms ease, border-color 320ms ease, box-shadow 320ms ease;
+}
+
+@media (max-width: 899px) {
+    .studio-back,
+    .studio-dock {
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+        background: color-mix(in srgb, var(--studio-bg) 94%, transparent);
+    }
+}
+
+@media (max-width: 640px) {
+    .studio-dock {
+        width: calc(100vw - 24px);
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 6px;
+    }
+    .dock-pills {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        width: 100%;
+    }
+    .dock-pill {
+        width: 100%;
+        padding: 0 6px;
+        font-size: 0.78rem;
+    }
+    .dock-actions {
+        display: grid;
+        grid-template-columns: 1fr 48px;
+        width: 100%;
+    }
+    .dock-action {
+        width: 100%;
+    }
 }
 
 .dock-pills {
@@ -660,7 +697,7 @@ html:not(.flat)[data-light="night"] .iphone-mock::after { opacity: 0.26; }
         radial-gradient(64% 18% at 50% 0%, rgba(255, 255, 255, 0.42), transparent 72%),
         radial-gradient(48% 12% at 50% 100%, rgba(214, 224, 242, 0.24), transparent 70%),
         linear-gradient(150deg, rgba(255, 255, 255, 0.18) 0%, transparent 32%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='2.4' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.20 0 0 0 0 0.28 0 0 0 0.042 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+        url("images/tex/tex-metal.png");
     background-size: 100% 100%, 100% 100%, 100% 100%, 140px 140px;
     background-repeat: no-repeat, no-repeat, no-repeat, repeat;
     pointer-events: none;
@@ -1108,7 +1145,7 @@ html:not(.flat)[data-light="night"] .camera-flash {
     /* Tactile Carta 1300 micro-capsule paper tooth with recessed anti-glare glass depth */
     background-image:
         linear-gradient(142deg, rgba(255, 251, 242, 0.2) 0%, transparent 36%, rgba(24, 20, 14, 0.035) 100%),
-        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.95' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.14 0 0 0 0 0.13 0 0 0 0 0.10 0 0 0 0.088 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)'/%3E%3C/svg%3E");
+        url("images/tex/tex-carta.png");
     background-size: 100% 100%, 140px 140px;
     background-repeat: no-repeat, repeat;
     color: var(--ink);

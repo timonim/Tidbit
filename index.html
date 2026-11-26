@@ -55,7 +55,7 @@
             <a href="#drawing" data-section="drawing">Specs</a>
             <a href="#integrations" data-section="integrations">Widgets</a>
         </nav>
-        <a href="tidbit.html" class="btn btn--small">Try the display</a>
+        <a href="tidbit.html" class="btn btn--small">Try TidBit</a>
     </header>
 
     <main id="main">
@@ -69,7 +69,7 @@
                             <div class="phone__edges" id="phoneEdges" aria-hidden="true"></div>
 
                             <div class="phone__face phone__face--back">
-                                <iframe class="phone__demo" id="backDemo" src="tidbit.html?flat&amp;layer=back&amp;hi=2" title="" tabindex="-1" aria-hidden="true" scrolling="no"></iframe>
+                                <iframe class="phone__demo" id="backDemo" src="tidbit.html?flat&amp;layer=back&amp;hi=auto" title="" tabindex="-1" aria-hidden="true" scrolling="no"></iframe>
                                 <div class="phone__glare" aria-hidden="true"></div>
                                 <div class="phone__tbshadow" aria-hidden="true"></div>
                             </div>
@@ -78,7 +78,7 @@
                             <div class="phone__tb" id="phoneTb">
                                 <div class="phone__tbside" id="phoneTbSide" aria-hidden="true"></div>
                                 <div class="phone__tbface">
-                                    <iframe class="phone__demo" id="demo" src="tidbit.html?flat&amp;layer=tidbit&amp;hi=2" title="Interactive TidBit e-ink display on the back of an iPhone" scrolling="no"></iframe>
+                                    <iframe class="phone__demo" id="demo" src="tidbit.html?flat&amp;layer=tidbit&amp;hi=auto" title="Interactive TidBit e-ink display on the back of an iPhone" scrolling="no"></iframe>
                                 </div>
                             </div>
 
@@ -121,18 +121,10 @@
                     <p class="lede hero-reveal hero-reveal--sub">Snaps onto MagSafe. Leave your phone face down.</p>
                     <div class="actions hero-reveal hero-reveal--cta">
                         <a href="tidbit.html" class="btn">
-                            <span>Try the display</span>
+                            <span>Try TidBit</span>
                             <svg class="btn__arrow" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 11.5L11.5 4.5M5.5 4.5h6v6"/></svg>
                         </a>
                         <a href="#front" class="link-arrow">Turn it over</a>
-                    </div>
-
-                    <div class="hero-meta hero-reveal hero-reveal--decor">
-                        <ul class="specline" aria-label="TidBit highlights">
-                            <li>6.40 mm</li>
-                            <li>0 nits</li>
-                            <li>Weeks of battery</li>
-                        </ul>
                     </div>
                 </article>
 
@@ -212,8 +204,11 @@
                         <div class="vig vig-snap" aria-hidden="true">
                             <div class="vig-phone">
                                 <div class="vig-plateau">
-                                    <span class="vig-lens"></span>
+                                    <span class="vig-lens vig-lens--top"></span>
+                                    <span class="vig-lens vig-lens--bot"></span>
                                     <span class="vig-lens vig-lens--mid"></span>
+                                    <span class="vig-flash"></span>
+                                    <span class="vig-mic"></span>
                                     <span class="vig-lidar"></span>
                                 </div>
                                 <div class="vig-glass">
@@ -303,6 +298,7 @@
                     <p>Leave your phone face down.</p>
                 </li>
             </ol>
+            <div class="rail-dots" data-rail-dots=".how" aria-label="Slide navigation"></div>
         </section>
 
         <section class="section section--day" id="day" data-theme="ink">
@@ -598,7 +594,6 @@
 
                         <div class="light-split">
                             <div class="light-pane light-pane--epaper">
-                                <div class="light-pane__bevel" aria-hidden="true"></div>
                                 <div class="light-pane__sunbeam" aria-hidden="true"></div>
                                 <span class="light-pane__tag" data-sun="Carta 1300 · 0 nits" data-dark="Carta 1300 · 0 nits">Carta 1300 · 0 nits</span>
                                 <div class="light-pane__specimen" aria-hidden="true">
@@ -650,6 +645,7 @@
                     </div>
                 </article>
             </div>
+            <div class="rail-dots" data-rail-dots=".craft-grid" aria-label="Slide navigation"></div>
         </section>
 
         <section class="section" id="drawing" data-theme="sand">
@@ -747,7 +743,13 @@
             </div>
 
             <figure class="drawing">
-                <div class="drawing__frame" id="drawingFrame" tabindex="0" aria-label="TidBit dimensional drawing. Scrolls sideways on small screens.">
+                <div class="drawing__toolbar" role="tablist" aria-label="Blueprint views">
+                    <button type="button" class="drawing__tab" role="tab" data-dw-view="front" aria-selected="true">Front</button>
+                    <button type="button" class="drawing__tab" role="tab" data-dw-view="side" aria-selected="false">Side</button>
+                    <button type="button" class="drawing__tab" role="tab" data-dw-view="back" aria-selected="false">Back</button>
+                    <button type="button" class="drawing__tab" role="tab" data-dw-view="full" aria-selected="false">Full sheet</button>
+                </div>
+                <div class="drawing__frame" id="drawingFrame" tabindex="0" aria-label="TidBit dimensional drawing.">
                     <!-- drawing:start (generated) -->
                 <svg class="drawing__svg" viewBox="11 11 1178 808" role="img" aria-labelledby="dw-title dw-desc">
 <title id="dw-title">TidBit dimensional drawing</title>
@@ -956,7 +958,7 @@
         <section class="cta" id="cta" data-theme="ink">
             <div class="cta__inner">
                 <div class="cta__hero">
-                    <h2 class="display display--cta">Try the display</h2>
+                    <h2 class="display display--cta">Try TidBit live</h2>
                     <p class="lede cta__lede">Test daylight, desk lamp, and 0-nit night modes in the interactive studio.</p>
                     <div class="cta__actions">
                         <a href="tidbit.html" class="btn btn--lg">
@@ -997,34 +999,51 @@
     </main>
 
     <footer class="footer" data-theme="ink">
-        <div class="footer__top">
-            <div>
-                <p class="footer__brand">
-                    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-                        <rect x="8.25" y="2.25" width="15.5" height="27.5" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/>
-                        <rect x="11.5" y="13.5" width="9" height="12.5" rx="2" fill="currentColor"/>
-                    </svg>
-                    <span>TidBit</span>
-                </p>
-                <p class="footer__tag">A MagSafe e-paper hardware concept by Tim Portnoy.</p>
+        <div class="footer__inner">
+            <div class="footer__top">
+                <div class="footer__identity">
+                    <a href="#top" class="footer__brand" aria-label="TidBit home">
+                        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+                            <rect x="8.25" y="2.25" width="15.5" height="27.5" rx="5" fill="none" stroke="currentColor" stroke-width="2.4"/>
+                            <rect x="11.5" y="13.5" width="9" height="12.5" rx="2" fill="currentColor"/>
+                        </svg>
+                        <span>TidBit</span>
+                    </a>
+                    <p class="footer__tag">A MagSafe e-paper hardware concept by Tim Portnoy.</p>
+                    <p class="footer__spec">65.1 × 97.3 × 6.4 mm · Carta 1300 · 0 nits</p>
+                </div>
+
+                <div class="footer__cols">
+                    <nav class="footer__col" aria-label="Sections">
+                        <p class="footer__heading">Sections</p>
+                        <div class="footer__links">
+                            <a href="#screens">Screens</a>
+                            <a href="#how">How it works</a>
+                            <a href="#day">A day</a>
+                            <a href="#held">Filter</a>
+                            <a href="#craft">Craft</a>
+                            <a href="#drawing">Specs</a>
+                            <a href="#integrations">Widgets</a>
+                        </div>
+                    </nav>
+                    <nav class="footer__col" aria-label="Links">
+                        <p class="footer__heading">Elsewhere</p>
+                        <div class="footer__links">
+                            <a href="tidbit.html">Interactive studio ↗</a>
+                            <a href="https://timonim.github.io/" target="_blank" rel="noopener">Portfolio ↗</a>
+                            <a href="https://github.com/timonim" target="_blank" rel="noopener">GitHub ↗</a>
+                            <a href="https://www.instagram.com/portnoytim" target="_blank" rel="noopener">Instagram ↗</a>
+                            <a href="https://www.linkedin.com/in/tim-portnoy" target="_blank" rel="noopener">LinkedIn ↗</a>
+                        </div>
+                    </nav>
+                </div>
             </div>
-            <nav class="footer__links" aria-label="Footer">
-                <a href="#screens">Screens</a>
-                <a href="#how">How it works</a>
-                <a href="#day">A day</a>
-                <a href="#held">Filter</a>
-                <a href="#craft">Craft</a>
-                <a href="#drawing">Specs</a>
-                <a href="#integrations">Widgets</a>
-            </nav>
-            <nav class="footer__links" aria-label="Social">
-                <a href="https://github.com/timonim">GitHub</a>
-                <a href="https://www.instagram.com/portnoytim">Instagram</a>
-                <a href="https://www.linkedin.com/in/tim-portnoy">LinkedIn</a>
-                <a href="#top" class="footer__top-link">Back to top ↑</a>
-            </nav>
+
+            <div class="footer__bottom">
+                <p class="footer__legal">© <span id="footerYear">2026</span> TidBit · Designed by Tim Portnoy.</p>
+                <a href="#top" class="footer__top-btn">Back to top ↑</a>
+            </div>
         </div>
-        <p class="footer__legal">© 2025 TidBit. All rights reserved to Tim Portnoy.</p>
     </footer>
 
     <div class="refresh" id="refresh" aria-hidden="true"></div>

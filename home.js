@@ -70,7 +70,8 @@
       [-hw + r, -hh + r, 180],
     ];
     const points = [];
-    const arcSteps = 10;
+    const isDesktop = desktop.matches;
+    const arcSteps = isDesktop ? 10 : 3;
     for (const [cx, cy, start] of corners) {
       for (let i = 0; i <= arcSteps; i++) {
         const a = ((start + (90 * i) / arcSteps) * Math.PI) / 180;
@@ -135,21 +136,23 @@
       frag.appendChild(btn);
     });
 
-    // 4 flush antenna band breaks across left and right anodized rails
-    const antennas = [
-      { x: -hw - 0.3, y: -306, side: -90 },
-      { x: hw + 0.3, y: -306, side: 90 },
-      { x: -hw - 0.3, y: 312, side: -90 },
-      { x: hw + 0.3, y: 312, side: 90 },
-    ];
-    antennas.forEach(({ x, y, side }) => {
-      const ant = document.createElement('div');
-      ant.className = 'phone__ant';
-      ant.style.cssText =
-        `width:6px;height:${PHONE.depth - 2}px;left:-3px;top:${-(PHONE.depth - 2) / 2}px;` +
-        `transform:translate3d(${x}px,${y}px,0) rotateZ(${side}deg) rotateX(90deg);`;
-      frag.appendChild(ant);
-    });
+    // 4 flush antenna band breaks across left and right anodized rails (desktop detail)
+    if (isDesktop) {
+      const antennas = [
+        { x: -hw - 0.3, y: -306, side: -90 },
+        { x: hw + 0.3, y: -306, side: 90 },
+        { x: -hw - 0.3, y: 312, side: -90 },
+        { x: hw + 0.3, y: 312, side: 90 },
+      ];
+      antennas.forEach(({ x, y, side }) => {
+        const ant = document.createElement('div');
+        ant.className = 'phone__ant';
+        ant.style.cssText =
+          `width:6px;height:${PHONE.depth - 2}px;left:-3px;top:${-(PHONE.depth - 2) / 2}px;` +
+          `transform:translate3d(${x}px,${y}px,0) rotateZ(${side}deg) rotateX(90deg);`;
+        frag.appendChild(ant);
+      });
+    }
 
     host.appendChild(frag);
   }
@@ -160,42 +163,71 @@
   let scalePuck = 0.6;
   let focusLine = 0;
   let stageH = 0;
+  let mobilePhoneShiftY = 0;
+  let mobilePuckShiftY = 0;
+  let activeSteps = steps;
+  let turnBottom = 0;
+  let maxScroll = 1;
+  let themedBounds = [];
+  let sectionTargetTops = [];
 
   function measure() {
     const rect = stage.getBoundingClientRect();
     stageH = rect.height;
-    const availH = stageH - NAV_H - 24;
     const availW = rect.width;
-    scalePhone = Math.min((availH * 0.94) / PHONE.h, (availW * 0.8) / PHONE.w, 1.02);
-    // Size TidBit to fill ~91% of viewport below navbar so the camera plateau clears cleanly above the top edge (zero lens sliver)
-    scalePuck = Math.min((availH * 0.91) / puck.h, (availW * 0.86) / puck.w, 1.82);
-    scalePuck = Math.max(scalePuck, scalePhone);
 
-    focusLine = desktop.matches ? innerHeight / 2 : stageH + (innerHeight - stageH) / 2;
+    if (desktop.matches) {
+      const availH = stageH - NAV_H - 24;
+      scalePhone = Math.min((availH * 0.94) / PHONE.h, (availW * 0.8) / PHONE.w, 1.02);
+      scalePuck = Math.min((availH * 0.91) / puck.h, (availW * 0.86) / puck.w, 1.82);
+      scalePuck = Math.max(scalePuck, scalePhone);
+      mobilePhoneShiftY = 0;
+      mobilePuckShiftY = 0;
+      focusLine = innerHeight / 2;
+    } else {
+      // Dedicated 67svh sticky hardware stage above scrolling copy: zero text-over-phone overlap
+      const topSafe = NAV_H + 4;
+      const availH = Math.max(260, stageH - topSafe - 14);
+      scalePhone = Math.min((availH * 0.96) / PHONE.h, (availW * 0.86) / PHONE.w, 1.02);
+      scalePuck = Math.min((availH * 0.96) / puck.h, (availW * 0.91) / puck.w, 1.82);
+      scalePuck = Math.max(scalePuck, scalePhone);
+      mobilePhoneShiftY = (topSafe + availH / 2) - stageH / 2;
+      mobilePuckShiftY = (topSafe + availH / 2) - stageH / 2;
+      focusLine = stageH + (innerHeight - stageH) * 0.5;
+    }
 
     const scrollY = window.scrollY;
+    activeSteps = [];
     for (const step of steps) {
       const r = step.el.getBoundingClientRect();
+      if (r.height < 1) continue;
       step.centre = r.top + scrollY + r.height / 2;
+      activeSteps.push(step);
     }
-    if (!desktop.matches) steps[0].centre = Math.min(steps[0].centre, focusLine);
+    if (!activeSteps.length) activeSteps = [steps[0]];
+    if (!desktop.matches) activeSteps[0].centre = Math.min(activeSteps[0].centre, focusLine);
+
+    const turnRect = turn.getBoundingClientRect();
+    turnBottom = turnRect.bottom + scrollY;
+    maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+
+    // Cache section bounds so scroll never triggers forced synchronous layout
+    themedBounds = themed.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { el, top: r.top + scrollY, bottom: r.bottom + scrollY };
+    });
+    sectionTargetTops = sectionTargets.map(({ id, el }) => ({
+      id,
+      top: el.getBoundingClientRect().top + scrollY,
+    }));
   }
 
   /* ---------- Theme & Active Nav Sync ---------- */
 
-  let lastFlash = 0;
-
-  function setTurnTheme(theme, animate) {
+  function setTurnTheme(theme) {
     if (turn.dataset.theme === theme) return;
     turn.dataset.theme = theme;
     syncNav();
-    if (!animate || reduceMotion) return;
-    const now = performance.now();
-    if (now - lastFlash < 900) return;
-    lastFlash = now;
-    refresh.className = 'refresh';
-    void refresh.offsetWidth;
-    refresh.classList.add(theme === 'paper' ? 'to-paper' : 'to-ink');
   }
 
   const themed = $$('main > [data-theme], .footer');
@@ -205,36 +237,52 @@
     { id: null, el: $('#cta') },
   ].filter((x) => x.el);
 
+  let lastSolid = null;
+  let lastActiveId = undefined;
+  let lastProgress = '';
+
   function syncNav() {
+    const sy = window.scrollY;
+    const navProbe = sy + NAV_H;
     let theme = 'ink';
-    for (const el of themed) {
-      const r = el.getBoundingClientRect();
-      if (r.top <= NAV_H && r.bottom > NAV_H) {
-        theme = el.dataset.theme;
+    for (let i = 0; i < themedBounds.length; i++) {
+      const b = themedBounds[i];
+      if (b.top <= navProbe && b.bottom > navProbe) {
+        theme = b.el.dataset.theme;
         break;
       }
     }
     if (root.dataset.theme !== theme) {
       root.dataset.theme = theme;
-      $('meta[name="theme-color"]')?.setAttribute('content', ({ paper: '#ede8e0', sand: '#e5dfd5' })[theme] || '#181311');
+      $('meta[name="theme-color"]')?.setAttribute('content', ({ paper: '#dcd6cc', sand: '#d3ccc0' })[theme] || '#181311');
     }
-    nav.classList.toggle('nav--solid', window.scrollY > 24);
 
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+    const solid = sy > 24;
+    if (solid !== lastSolid) {
+      lastSolid = solid;
+      nav.classList.toggle('nav--solid', solid);
+    }
+
     if (navProgress) {
-      navProgress.style.transform = `scaleX(${clamp(window.scrollY / maxScroll).toFixed(4)})`;
+      const p = clamp(sy / maxScroll).toFixed(4);
+      if (p !== lastProgress) {
+        lastProgress = p;
+        navProgress.style.transform = `scaleX(${p})`;
+      }
     }
 
     let activeId = null;
-    const probe = innerHeight * 0.38;
-    for (const { id, el } of sectionTargets) {
-      const r = el.getBoundingClientRect();
-      if (r.top <= probe) activeId = id;
+    const probe = sy + innerHeight * 0.38;
+    for (let i = 0; i < sectionTargetTops.length; i++) {
+      if (sectionTargetTops[i].top <= probe) activeId = sectionTargetTops[i].id;
     }
-    navLinks.forEach((a) => {
-      if (a.dataset.section === activeId) a.setAttribute('aria-current', 'location');
-      else a.removeAttribute('aria-current');
-    });
+    if (activeId !== lastActiveId) {
+      lastActiveId = activeId;
+      navLinks.forEach((a) => {
+        if (a.dataset.section === activeId) a.setAttribute('aria-current', 'location');
+        else a.removeAttribute('aria-current');
+      });
+    }
   }
 
   /* ---------- Embedded Live E-Ink Demo & 6.4mm Side ---------- */
@@ -265,9 +313,10 @@
       [r, r, 180],
     ];
     const points = [];
+    const stepsPerCorner = desktop.matches ? 5 : 2;
     for (const [cx, cy, start] of corners) {
-      for (let i = 0; i <= 5; i++) {
-        const a = ((start + (90 * i) / 5) * Math.PI) / 180;
+      for (let i = 0; i <= stepsPerCorner; i++) {
+        const a = ((start + (90 * i) / stepsPerCorner) * Math.PI) / 180;
         points.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
       }
     }
@@ -389,12 +438,15 @@
     }
   }
 
+  let mobileTourView = 0;
+
   function computePose(immediate = false) {
+    const list = activeSteps.length ? activeSteps : steps;
     const y = window.scrollY + focusLine;
     let i = 0;
-    while (i < steps.length - 1 && y >= steps[i + 1].centre) i++;
-    const a = steps[i];
-    const b = steps[Math.min(i + 1, steps.length - 1)];
+    while (i < list.length - 1 && y >= list[i + 1].centre) i++;
+    const a = list[i];
+    const b = list[Math.min(i + 1, list.length - 1)];
     const span = b.centre - a.centre;
     const raw = span > 0 ? clamp((y - a.centre) / span) : 0;
     let t = smooth(clamp((raw - 0.16) / 0.68));
@@ -403,7 +455,9 @@
     const focus = lerp(a.focus, b.focus, t);
     const scale = lerp(scalePhone, scalePuck, focus);
     const puckOffset = puck.y + puck.h / 2 - PHONE.h / 2;
-    const shift = (NAV_H / 2 - 14 * focus) - puckOffset * scale * focus;
+    const shift = desktop.matches
+      ? (NAV_H / 2 - 14 * focus) - puckOffset * scale * focus
+      : lerp(mobilePhoneShiftY, mobilePuckShiftY, focus) - puckOffset * scale * focus;
 
     targetPose = {
       ry: lerp(a.ry, b.ry, t),
@@ -414,7 +468,8 @@
     };
 
     const current = raw < 0.5 ? a : b;
-    showView(current.view);
+    const desiredView = !desktop.matches && current.focus === 1 ? mobileTourView : current.view;
+    showView(desiredView);
     syncNav();
 
     if (immediate || reduceMotion) {
@@ -438,14 +493,44 @@
 
   function wireTourRail() {
     const tourSteps = $$('.step--tour');
+    const firstTour = tourSteps[0];
+    const tourMeta = tourSteps.map((s) => ({
+      num: $('.tour-num', s)?.textContent || '',
+      title: $('.title--tour', s)?.textContent || '',
+      lede: $('.lede', s)?.textContent || '',
+    }));
+
+    function applyMobileTourCopy(idx) {
+      if (!firstTour || !tourMeta[idx]) return;
+      mobileTourView = idx;
+      const numEl = $('.tour-num', firstTour);
+      const titleEl = $('.title--tour', firstTour);
+      const ledeEl = $('.lede', firstTour);
+      if (numEl) numEl.textContent = tourMeta[idx].num;
+      if (titleEl) titleEl.textContent = tourMeta[idx].title;
+      if (ledeEl) ledeEl.textContent = tourMeta[idx].lede;
+      $$('.tour-pill', firstTour).forEach((p) => {
+        p.classList.toggle('is-active', Number(p.dataset.jump) === idx);
+      });
+    }
+
     $$('.tour-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.jump);
+        if (!desktop.matches) {
+          applyMobileTourCopy(idx);
+          showView(idx);
+          return;
+        }
         const target = tourSteps[idx];
         if (!target) return;
         target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
         showView(idx);
       });
+    });
+
+    desktop.addEventListener('change', () => {
+      if (desktop.matches) applyMobileTourCopy(0);
     });
   }
 
@@ -588,21 +673,31 @@
     const BREATH = 10000;
     let W = 0;
     let H = 0;
+    let baseCx = 0;
+    let baseCy = 0;
     let visible = true;
     let last = 0;
     let calm = 1;
     let held = 0;
+    let paperMix = turn.dataset.theme === 'ink' ? 0 : 1;
     let host = null;
+    let rafId = 0;
 
     function size() {
       const want = desktop.matches && field ? field : stage;
       if (host !== want) { host = want; host.prepend(canvas); }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = desktop.matches ? Math.min(window.devicePixelRatio || 1, 2) : 1;
       W = host.clientWidth;
       H = host.clientHeight;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Cache stage center relative to canvas host once on resize (zero DOM reads per frame)
+      const s = canvas.getBoundingClientRect();
+      const st = stage.getBoundingClientRect();
+      baseCx = st.left + st.width / 2 - s.left;
+      baseCy = st.top + st.height / 2 - s.top;
     }
 
     function ring(x, y, w, h, r) {
@@ -618,23 +713,27 @@
     }
 
     function draw(t) {
+      if (!W || !H) return;
       ctx.clearRect(0, 0, W, H);
-      const s = canvas.getBoundingClientRect();
-      const p = phone.getBoundingClientRect();
-      const cx = p.left + p.width / 2 - s.left;
-      const cy = p.top + p.height / 2 - s.top;
+      const cx = baseCx;
+      const cy = baseCy + curPose.shift;
+      const cosY = Math.max(0.24, Math.abs(Math.cos((curPose.ry * Math.PI) / 180)));
+      const hw = (PHONE.w * curPose.scale * cosY) / 2;
+      const hh = (PHONE.h * curPose.scale) / 2;
       const ink = turn.dataset.theme === 'ink';
 
-      calm += ((phone.classList.contains('is-front') ? 0.28 : 1) - calm) * 0.08;
+      calm += ((facingFront ? 0.28 : 1) - calm) * 0.08;
+      paperMix += ((ink ? 0 : 1) - paperMix) * (reduceMotion ? 1 : 0.09);
       const live = reduceMotion ? 0.5 : (1 - Math.cos((t / BREATH) * Math.PI * 2)) / 2;
       if (calm > 0.95) held = live;
       const breath = calm > 0.95 ? live : held;
-      const hw = p.width / 2;
-      const hh = p.height / 2;
       const gap = 30 + breath * 6;
       ctx.lineWidth = 1;
-      const rgb = ink ? '244, 237, 230' : '31, 25, 22';
-      const peak = ink ? 0.075 : 0.06;
+      const r = Math.round(lerp(244, 31, paperMix));
+      const g = Math.round(lerp(237, 25, paperMix));
+      const b = Math.round(lerp(230, 22, paperMix));
+      const rgb = `${r}, ${g}, ${b}`;
+      const peak = lerp(0.075, 0.06, paperMix);
       const reach = Math.max(W, H) * 0.72;
       for (let off = 26 + breath * 12; off < reach; off += gap) {
         const a = peak * calm * Math.pow(1 - off / reach, 1.65);
@@ -645,16 +744,34 @@
     }
 
     function frame(t) {
-      requestAnimationFrame(frame);
-      if (!visible || document.hidden || t - last < 33) return;
-      last = t;
-      draw(t);
+      rafId = 0;
+      if (!visible || document.hidden) return;
+      const minInterval = desktop.matches ? 33 : 66;
+      if (t - last >= minInterval) {
+        last = t;
+        draw(t);
+      }
+      rafId = requestAnimationFrame(frame);
+    }
+
+    function syncLoop() {
+      if (reduceMotion) return;
+      if (visible && !document.hidden) {
+        if (!rafId) rafId = requestAnimationFrame(frame);
+      } else if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
     }
 
     size();
-    addEventListener('resize', size);
+    addEventListener('resize', () => { size(); if (visible) draw(performance.now()); });
+    document.addEventListener('visibilitychange', syncLoop);
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(turn);
+      new IntersectionObserver(([e]) => {
+        visible = e.isIntersecting;
+        syncLoop();
+      }).observe(turn);
     }
     if (reduceMotion) {
       const still = () => { if (visible) draw(0); };
@@ -662,7 +779,7 @@
       addEventListener('resize', still);
       still();
     } else {
-      requestAnimationFrame(frame);
+      syncLoop();
     }
   }
 
@@ -849,6 +966,35 @@
     const sheet = $('.drawing__svg', frame);
     if (!sheet) return;
 
+    const mobileMq = matchMedia('(max-width: 799px)');
+    const tabs = $$('[data-dw-view]');
+    const VIEWS = {
+      front: '18 32 492 648',
+      side: '518 32 252 648',
+      back: '756 32 420 648',
+      full: '11 11 1178 808',
+    };
+    let activeView = 'front';
+
+    function applyView(view) {
+      activeView = VIEWS[view] ? view : 'front';
+      if (mobileMq.matches) {
+        sheet.setAttribute('viewBox', VIEWS[activeView]);
+        frame.dataset.view = activeView;
+        frame.scrollLeft = 0;
+      } else {
+        sheet.setAttribute('viewBox', VIEWS.full);
+        delete frame.dataset.view;
+      }
+      tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.dwView === activeView)));
+    }
+
+    tabs.forEach((t) => {
+      t.addEventListener('click', () => applyView(t.dataset.dwView));
+    });
+    mobileMq.addEventListener('change', () => applyView(activeView));
+    applyView(activeView);
+
     let lockedNote = null;
     const setHighlight = (n) => {
       $$('[data-note]', sheet).forEach((el) => {
@@ -873,20 +1019,21 @@
       });
     });
 
-    if (reduceMotion || !('IntersectionObserver' in window)) return;
+    // Skip SVG draw-in hide on mobile so the orthographic views render instantly at 100% contrast
+    if (reduceMotion || mobileMq.matches || !('IntersectionObserver' in window)) return;
     let view = -1;
     for (const part of sheet.children) {
       if (part.matches('.dw-body')) view++;
       if (view < 0) continue;
       const stroke = part.matches('.dw-line, .dw-thin') && part.getTotalLength;
       part.dataset.ink = stroke ? 'stroke' : 'detail';
-      const delay = 120 + view * 180;
+      const delay = 80 + view * 120;
       if (stroke) {
         const length = part.getTotalLength() + 1;
         part.style.setProperty('--length', length);
-        part.style.setProperty('--time', Math.min(720, Math.max(190, length * 1.6)) + 'ms');
+        part.style.setProperty('--time', Math.min(540, Math.max(160, length * 1.2)) + 'ms');
       }
-      part.style.setProperty('--start', (stroke ? delay : delay + 420) + 'ms');
+      part.style.setProperty('--start', (stroke ? delay : delay + 260) + 'ms');
     }
     frame.classList.add('draft-ready');
     const observer = new IntersectionObserver(([entry]) => {
@@ -945,26 +1092,28 @@
       }
     }
 
-    // Stacked 6.4mm graphite side slices
+    // Stacked 6.4mm graphite side slices (lighter slice count on mobile, identical total Z-depth)
     const shot = $('.tb3d', day);
-    const SLICES = 16;
+    const SLICES = desktop.matches ? 16 : 5;
     const layers = document.createDocumentFragment();
     for (let k = 0; k <= SLICES; k++) {
       const el = document.createElement('div');
       el.className = 'tb__layer' + (k === SLICES ? ' tb__layer--chamfer' : '');
-      el.style.setProperty('--k', k === SLICES ? SLICES - 0.25 : k);
+      const zSlot = k === SLICES ? 15.75 : (k / SLICES) * 16;
+      el.style.setProperty('--k', zSlot.toFixed(2));
       el.style.setProperty('--t', (k / SLICES).toFixed(3));
       layers.appendChild(el);
     }
     shot.insertBefore(layers, tb);
 
     const TILTS = [[13, 18], [9, 11], [15, 6], [10, 15], [17, 21]];
+    // Whisper-subtle natural ambient light (zero glowing halo behind reflective e-paper)
     const SKIES = [
-      ['rgba(232, 174, 118, 0.19)', 'rgba(232, 174, 118, 0.06)'], // 07:00 Dawn warm gold
-      ['rgba(158, 198, 212, 0.18)', 'rgba(158, 198, 212, 0.06)'], // 09:15 Morning sky
-      ['rgba(182, 216, 228, 0.20)', 'rgba(182, 216, 228, 0.065)'], // 13:00 Midday zenith
-      ['rgba(224, 138, 98, 0.19)', 'rgba(224, 138, 98, 0.06)'],  // 18:30 Evening dusk
-      ['rgba(104, 134, 174, 0.14)', 'rgba(104, 134, 174, 0.045)'], // 23:00 Night indigo
+      ['rgba(232, 188, 142, 0.055)', 'rgba(232, 188, 142, 0.018)'], // 07:00 Dawn warm hint
+      ['rgba(196, 214, 222, 0.048)', 'rgba(196, 214, 222, 0.014)'], // 09:15 Morning daylight
+      ['rgba(220, 224, 222, 0.042)', 'rgba(220, 224, 222, 0.012)'], // 13:00 Midday neutral
+      ['rgba(224, 154, 114, 0.055)', 'rgba(224, 154, 114, 0.018)'], // 18:30 Evening warmth
+      ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'],                      // 23:00 Night (0 nits, pitch quiet)
     ];
 
     const applyAtmosphere = (i) => {
@@ -1139,6 +1288,8 @@
 
     dial.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button') || dragging) return; // multi-touch guard
+      // On touchscreens, only capture drag from the sun/moon knob so normal vertical swipes scroll freely
+      if (e.pointerType === 'touch' && !e.target.closest('#dialOrb')) return;
       cancelMomentum();
       dragging = true;
       activePointerId = e.pointerId;
@@ -1422,6 +1573,47 @@
     });
   }
 
+  /* ---------- Mobile Horizontal Snap-Scroll Rail Indicators ---------- */
+
+  function wireCarousels() {
+    $$('[data-rail-dots]').forEach((dotsHost) => {
+      const rail = $(dotsHost.dataset.railDots);
+      if (!rail) return;
+      const items = [...rail.children];
+      if (items.length < 2) return;
+
+      const frag = document.createDocumentFragment();
+      const dots = items.map((item, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rail-dot';
+        btn.setAttribute('aria-label', `Show item ${idx + 1} of ${items.length}`);
+        if (idx === 0) btn.setAttribute('aria-current', 'true');
+        btn.addEventListener('click', () => {
+          item.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
+        });
+        frag.appendChild(btn);
+        return btn;
+      });
+      dotsHost.appendChild(frag);
+
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) return;
+            const idx = items.indexOf(entry.target);
+            if (idx < 0) return;
+            dots.forEach((d, k) => {
+              if (k === idx) d.setAttribute('aria-current', 'true');
+              else d.removeAttribute('aria-current');
+            });
+          });
+        }, { root: rail, threshold: 0.6 });
+        items.forEach((item) => io.observe(item));
+      }
+    });
+  }
+
   /* ---------- Mobile Section Menu ---------- */
 
   function wireSectionMenu() {
@@ -1452,11 +1644,15 @@
   sbw();
   addEventListener('resize', sbw);
 
+  const yearEl = $('#footerYear');
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
   buildEdges();
   buildTbSide();
   tickClock();
   setInterval(tickClock, 20000);
   wireTourRail();
+  wireCarousels();
   wireSectionMenu();
   wireHowItWorks();
   wireDay();
@@ -1472,11 +1668,44 @@
 
   measure();
   computePose(true);
-  addEventListener('scroll', () => computePose(false), { passive: true });
+
+  // Coalesce high-frequency scroll events into one rAF per frame; skip hero 3D math when scrolled past #top
+  let scrollRaf = 0;
+  function handleScroll() {
+    scrollRaf = 0;
+    if (window.scrollY > turnBottom + innerHeight) {
+      syncNav();
+    } else {
+      computePose(false);
+    }
+  }
+  addEventListener('scroll', () => {
+    if (!scrollRaf) scrollRaf = requestAnimationFrame(handleScroll);
+  }, { passive: true });
+
+  desktop.addEventListener('change', () => {
+    buildEdges();
+    buildTbSide();
+    measure();
+    computePose(true);
+  });
+
   addEventListener('resize', () => {
     measure();
     computePose(true);
   });
+
+  if ('ResizeObserver' in window) {
+    let roTimer = 0;
+    new ResizeObserver(() => {
+      clearTimeout(roTimer);
+      roTimer = setTimeout(() => {
+        measure();
+        syncNav();
+      }, 120);
+    }).observe(document.body);
+  }
+
   document.fonts?.ready.then(() => {
     measure();
     computePose(true);

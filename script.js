@@ -653,6 +653,8 @@ function initStudio() {
   const mock = document.getElementById('iphoneMock');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  let cachedMockRect = null;
+
   // Responsive scale so the full 375x783 iPhone always has generous gallery margin above the dock
   function fitDevice() {
     const stage = document.querySelector('.studio-stage');
@@ -661,9 +663,16 @@ function initStudio() {
     const dockH = document.querySelector('.studio-dock')?.getBoundingClientRect().height || 64;
     const availH = Math.max(260, window.innerHeight - barH - dockH - 56);
     const availW = Math.max(200, window.innerWidth - 40);
-    const scale = Math.min(availH / 783, availW / 375, 0.86);
-    rig.style.setProperty('--rig-scale', String(Math.max(0.42, scale)));
-    rig.style.transform = `scale(${Math.max(0.42, scale).toFixed(4)})`;
+    const scale = Math.max(0.42, Math.min(availH / 783, availW / 375, 0.86));
+    rig.style.setProperty('--rig-scale', String(scale));
+    rig.style.transform = `scale(${scale.toFixed(4)})`;
+    const stageRect = stage.getBoundingClientRect();
+    cachedMockRect = {
+      cx: stageRect.left + stageRect.width / 2,
+      cy: stageRect.top + stageRect.height / 2,
+      hw: (375 * scale) / 2,
+      hh: (783 * scale) / 2,
+    };
   }
   fitDevice();
   addEventListener('resize', fitDevice);
@@ -677,9 +686,11 @@ function initStudio() {
       let rw = 0;
       let rh = 0;
       let lastR = 0;
+      let rippleRaf = 0;
 
       const sizeRipple = () => {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const isNarrow = window.innerWidth < 900;
+        const dpr = isNarrow ? 1 : Math.min(window.devicePixelRatio || 1, 2);
         rw = window.innerWidth;
         rh = window.innerHeight;
         rippleCanvas.width = Math.round(rw * dpr);
@@ -701,12 +712,8 @@ function initStudio() {
 
       const drawRipple = (t) => {
         rctx.clearRect(0, 0, rw, rh);
-        const p = mock.getBoundingClientRect();
-        if (!p.width || !p.height) return;
-        const cx = p.left + p.width / 2;
-        const cy = p.top + p.height / 2;
-        const hw = p.width / 2;
-        const hh = p.height / 2;
+        if (!cachedMockRect) return;
+        const { cx, cy, hw, hh } = cachedMockRect;
         const light = document.documentElement.dataset.light || 'daylight';
         const rgb = light === 'daylight' ? '31, 25, 22' : light === 'night' ? '204, 220, 234' : '244, 237, 230';
         const peak = light === 'daylight' ? 0.068 : light === 'night' ? 0.055 : 0.082;
@@ -730,22 +737,55 @@ function initStudio() {
         new MutationObserver(() => drawRipple(0)).observe(document.documentElement, { attributes: true, attributeFilter: ['data-light'] });
       } else {
         const tickRipple = (t) => {
-          requestAnimationFrame(tickRipple);
-          if (document.hidden || t - lastR < 33) return;
-          lastR = t;
-          drawRipple(t);
+          rippleRaf = 0;
+          if (document.hidden) return;
+          const minInterval = window.innerWidth < 900 ? 66 : 33;
+          if (t - lastR >= minInterval) {
+            lastR = t;
+            drawRipple(t);
+          }
+          rippleRaf = requestAnimationFrame(tickRipple);
         };
-        requestAnimationFrame(tickRipple);
+        const syncRipple = () => {
+          if (!document.hidden && !rippleRaf) rippleRaf = requestAnimationFrame(tickRipple);
+          else if (document.hidden && rippleRaf) {
+            cancelAnimationFrame(rippleRaf);
+            rippleRaf = 0;
+          }
+        };
+        document.addEventListener('visibilitychange', syncRipple);
+        syncRipple();
       }
     }
   }
 
-  // Spring-damped subtle 3D tilt following pointer
+  // On-demand spring-damped subtle 3D tilt following mouse pointer (zero idle rAF loop on mobile/touch)
   if (mock && !reduceMotion) {
     let targetRx = 5;
     let targetRy = -8;
     let curRx = targetRx;
     let curRy = targetRy;
+    let tiltRaf = 0;
+
+    mock.style.transform = `rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
+
+    function animateTilt() {
+      tiltRaf = 0;
+      curRx += (targetRx - curRx) * 0.08;
+      curRy += (targetRy - curRy) * 0.08;
+      if (Math.abs(targetRx - curRx) + Math.abs(targetRy - curRy) < 0.02) {
+        curRx = targetRx;
+        curRy = targetRy;
+        mock.style.transform = `rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
+        return;
+      }
+      mock.style.transform = `rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
+      tiltRaf = requestAnimationFrame(animateTilt);
+    }
+
+    const wakeTilt = () => {
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(animateTilt);
+    };
 
     addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'mouse') return;
@@ -753,20 +793,14 @@ function initStudio() {
       const ny = (e.clientY / innerHeight - 0.5) * 2;
       targetRy = -6 + nx * 12;
       targetRx = 4 - ny * 8;
+      wakeTilt();
     }, { passive: true });
 
     document.addEventListener('mouseleave', () => {
       targetRx = 5;
       targetRy = -8;
+      wakeTilt();
     });
-
-    function animateTilt() {
-      curRx += (targetRx - curRx) * 0.08;
-      curRy += (targetRy - curRy) * 0.08;
-      mock.style.transform = `rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg)`;
-      requestAnimationFrame(animateTilt);
-    }
-    requestAnimationFrame(animateTilt);
   }
 
   document.querySelectorAll('#dockScreens .dock-pill').forEach((btn) => {
@@ -776,7 +810,7 @@ function initStudio() {
     });
   });
 
-  const themeColors = { daylight: '#ebe6de', lamp: '#1c1613', night: '#100e0d' };
+  const themeColors = { daylight: '#dcd6cc', lamp: '#1c1613', night: '#100e0d' };
   const setLight = (mode) => {
     document.documentElement.dataset.light = mode;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', themeColors[mode] || '#ebe6de');
