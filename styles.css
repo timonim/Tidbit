@@ -60,6 +60,24 @@
     --studio-shadow: rgba(25, 19, 14, 0.22);
     --paper-filter: none;
     --sheen-opacity: 0.22;
+
+    /* TidBit hardware-matched squircle radii */
+    --btn-corner: superellipse(1.6);
+    --r-back: 11px;
+    --r-dock: 19px;
+    --r-dock-track: 13px;
+    --r-dock-pill: 10px;
+    --r-dock-action: 12px;
+}
+
+@supports (corner-shape: superellipse(1.6)) {
+    :root {
+        --r-back: 14px;
+        --r-dock: 23px;
+        --r-dock-track: 16px;
+        --r-dock-pill: 13px;
+        --r-dock-action: 15px;
+    }
 }
 
 /* Studio ambient light presets (standalone only) */
@@ -234,7 +252,8 @@ html[data-layer="tidbit"] .magsafe-container {
     gap: 8px;
     min-height: 40px;
     padding: 0 14px 0 10px;
-    border-radius: 999px;
+    border-radius: var(--r-back);
+    corner-shape: var(--btn-corner);
     background: var(--studio-glass);
     backdrop-filter: blur(18px) saturate(160%);
     -webkit-backdrop-filter: blur(18px) saturate(160%);
@@ -346,7 +365,7 @@ html:not(.flat) .device-rig {
     margin: -391.5px 0 0 -187.5px;
 }
 
-/* Tactile Concentric Studio Dock (outer 22px -> tracks/keys 16px -> thumbs 13px) */
+/* Tactile Concentric Studio Dock (squircle hardware geometry matching TidBit) */
 .studio-dock {
     position: relative;
     z-index: 20;
@@ -358,7 +377,8 @@ html:not(.flat) .device-rig {
     align-items: center;
     justify-content: center;
     gap: 6px;
-    border-radius: 22px;
+    border-radius: var(--r-dock);
+    corner-shape: var(--btn-corner);
     background: var(--studio-glass);
     backdrop-filter: blur(24px) saturate(160%);
     -webkit-backdrop-filter: blur(24px) saturate(160%);
@@ -413,7 +433,8 @@ html:not(.flat) .device-rig {
     align-items: center;
     gap: 2px;
     padding: 3px;
-    border-radius: 16px;
+    border-radius: var(--r-dock-track);
+    corner-shape: var(--btn-corner);
     background: var(--dock-track);
     box-shadow: inset 0 1px 2px var(--dock-track-inset);
 }
@@ -426,7 +447,8 @@ html:not(.flat) .device-rig {
     min-height: 32px;
     padding: 0 12px;
     border: 0;
-    border-radius: 13px;
+    border-radius: var(--r-dock-pill);
+    corner-shape: var(--btn-corner);
     background: transparent;
     color: var(--studio-muted);
     font: 600 0.8125rem/1 var(--font-primary);
@@ -479,7 +501,8 @@ html:not(.flat) .device-rig {
     gap: 6px;
     min-height: 38px;
     padding: 0 14px;
-    border-radius: 16px;
+    border-radius: var(--r-dock-action);
+    corner-shape: var(--btn-corner);
     border: 1px solid var(--studio-line);
     background: var(--dock-track);
     color: var(--studio-fg);
@@ -527,10 +550,10 @@ html:not(.flat) .device-rig {
 }
 
 @media (max-width: 760px) {
-    .studio-dock { padding: 5px; gap: 5px; border-radius: 18px; }
-    .dock-pills { border-radius: 13px; }
-    .dock-pill { min-height: 30px; padding: 0 9px; font-size: 0.75rem; border-radius: 10px; gap: 4px; }
-    .dock-action { min-height: 36px; padding: 0 11px; font-size: 0.75rem; border-radius: 13px; }
+    .studio-dock { padding: 5px; gap: 5px; border-radius: calc(var(--r-dock) - 2px); }
+    .dock-pills { border-radius: calc(var(--r-dock-track) - 1px); }
+    .dock-pill { min-height: 30px; padding: 0 9px; font-size: 0.75rem; border-radius: calc(var(--r-dock-pill) - 1px); gap: 4px; }
+    .dock-action { min-height: 36px; padding: 0 11px; font-size: 0.75rem; border-radius: calc(var(--r-dock-action) - 1px); }
     .dock-action--icon { width: 36px; padding: 0; }
 }
 

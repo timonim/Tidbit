@@ -232,10 +232,58 @@
 
   const themed = $$('main > [data-theme], .footer');
   const navLinks = $$('.nav__links a[data-section]');
+  const navCta = $('.nav__cta');
   const sectionTargets = [
     ...navLinks.map((a) => ({ id: a.dataset.section, el: $(`#${a.dataset.section}`) })),
     { id: null, el: $('#cta') },
   ].filter((x) => x.el);
+
+  /* Reveal nav CTA only when neither the hero CTA nor the finale CTA is in view */
+  if (navCta && 'IntersectionObserver' in window) {
+    const heroCta = $('.step--hero .btn');
+    const finaleCta = $('#cta .btn');
+    let heroCtaVisible = true;
+    let finaleCtaVisible = false;
+    let lastShowNavCta = false;
+
+    const updateNavCta = () => {
+      const show = !heroCtaVisible && !finaleCtaVisible;
+      if (show === lastShowNavCta) return;
+      lastShowNavCta = show;
+      nav.classList.toggle('nav--cta', show);
+      if (show) {
+        navCta.removeAttribute('aria-hidden');
+        navCta.removeAttribute('tabindex');
+      } else {
+        navCta.setAttribute('aria-hidden', 'true');
+        navCta.tabIndex = -1;
+      }
+    };
+
+    if (heroCta) {
+      new IntersectionObserver(
+        (entries) => {
+          heroCtaVisible = entries[0].isIntersecting;
+          updateNavCta();
+        },
+        { rootMargin: `-${NAV_H}px 0px 0px 0px`, threshold: 0.05 },
+      ).observe(heroCta);
+    }
+
+    if (finaleCta) {
+      new IntersectionObserver(
+        (entries) => {
+          finaleCtaVisible = entries[0].isIntersecting;
+          updateNavCta();
+        },
+        { threshold: 0.05 },
+      ).observe(finaleCta);
+    }
+  } else if (navCta) {
+    nav.classList.add('nav--cta');
+    navCta.removeAttribute('aria-hidden');
+    navCta.removeAttribute('tabindex');
+  }
 
   let lastSolid = null;
   let lastActiveId = undefined;
