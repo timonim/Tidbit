@@ -1459,18 +1459,17 @@
         </div>`,
       },
       {
-        source: '2:18 PM',
+        source: '3:42 PM',
         tag: '14 days',
         night: false,
-        footLeft: 'Updated 3m ago',
-        footRight: 'main',
-        html: `<div class="int-art int-art--deploy">
-          <p class="int-card__kicker">tidbit-web</p>
-          <p class="int-card__big" style="font-size:calc(40 * var(--u))">PR #418</p>
-          <div class="int-art__prog"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+        footLeft: '2 other runs active',
+        footRight: 'Mac Studio',
+        html: `<div class="int-art int-art--agent">
+          <p class="int-card__kicker">tidbit-web · main</p>
+          <div class="int-art__pill"><span>Waiting · 2m</span><em>Claude</em><strong>Push 3 commits to main?</strong></div>
           <ul class="int-art__kv">
-            <li><span>Checks</span><b>4 / 4 passed</b></li>
-            <li><span>Review</span><b>Approved</b></li>
+            <li><span>Diff</span><b>+142 / −38 · 4 files</b></li>
+            <li><span>Checks</span><b>18 / 18 passed</b></li>
           </ul>
         </div>`,
       },
