@@ -55,6 +55,15 @@
 
   /* ---------- Extruded 3D iPhone Frame + Machined Side Buttons ---------- */
 
+  let railLights = [];
+  const backDemo = $('#backDemo');
+  let lenses = [];
+  function findLenses() {
+    lenses = backDemo.contentDocument?.querySelectorAll('.lens-glass') || [];
+  }
+  backDemo.addEventListener('load', findLenses);
+  findLenses();
+
   function buildEdges() {
     const host = $('#phoneEdges');
     if (!host) return;
@@ -117,6 +126,15 @@
         `background:linear-gradient(180deg,rgb(${lo}) 0%,rgb(${col}) 18%,rgb(${hi}) 46%,rgb(${col}) 76%,rgb(${lo}) 100%);` +
         `transform:translate3d(${(x1 + x2) / 2}px,${(y1 + y2) / 2}px,0) rotateZ(${angle}rad) rotateX(90deg);`;
       frag.appendChild(el);
+    });
+
+    // One highlight per straight rail, above the facets and below the buttons.
+    railLights = [-1, 1].map(side => {
+      const light = document.createElement('div');
+      light.className = 'rail-light';
+      light.style.transform = `translateX(${side * (hw + 0.2)}px) rotateY(${side * 90}deg)`;
+      frag.appendChild(light);
+      return light;
     });
 
     // Side hardware buttons: back-left (-hw) has Side + flush Camera Control; back-right (+hw) has Action + Vol Up/Down
@@ -185,9 +203,9 @@
       mobilePuckShiftY = 0;
       focusLine = innerHeight / 2;
     } else {
-      // Dedicated 67svh sticky hardware stage above scrolling copy: zero text-over-phone overlap
+      // Dedicated sticky hardware stage above scrolling copy: zero text-over-phone overlap
       const topSafe = NAV_H + 4;
-      const availH = Math.max(260, stageH - topSafe - 14);
+      const availH = Math.max(100, stageH - topSafe - 14);
       scalePhone = Math.min((availH * 0.96) / PHONE.h, (availW * 0.86) / PHONE.w, 1.02);
       scalePuck = Math.min((availH * 0.96) / puck.h, (availW * 0.91) / puck.w, 1.82);
       scalePuck = Math.max(scalePuck, scalePhone);
@@ -195,6 +213,12 @@
       mobilePuckShiftY = (topSafe + availH / 2) - stageH / 2;
       focusLine = stageH + (innerHeight - stageH) * 0.5;
     }
+
+    // Share the available room between the moving display and the phone.
+    const room = availW / (2 * scalePhone);
+    const lift = clamp((room - 185) / 185, 0.24, 1);
+    phone.style.setProperty('--lift', lift.toFixed(3));
+    phone.style.setProperty('--counter', clamp((370 - room) * 0.34, 0, 38).toFixed(1) + 'px');
 
     const scrollY = window.scrollY;
     activeSteps = [];
@@ -394,6 +418,26 @@
     buildTbSide();
   }
 
+  const attachment = $('#phoneTb');
+  let contactTime = -Infinity;
+  function snapDisplay() {
+    if (reduceMotion || phone.classList.contains('snapping')) return;
+    // Contact is the 73% keyframe of magnetic-seat.
+    const untilContact = 1350 * 0.73;
+    contactTime = performance.now() + untilContact;
+    phone.classList.add('snapping');
+    // Retiming the active reveal avoids restarting it when the iframe loads.
+    // If it has already finished, leave the headline sharp.
+    const reveal = $('.focus-line').getAnimations().find(a => a.animationName === 'contact-focus');
+    if (reveal) {
+      const remaining = reveal.effect.getComputedTiming().endTime - reveal.currentTime;
+      if (remaining > 0) reveal.updatePlaybackRate(remaining / untilContact);
+    }
+  }
+  attachment.addEventListener('animationend', e => {
+    if (e.animationName === 'magnetic-seat') phone.classList.remove('snapping');
+  });
+
   async function onDemoReady() {
     const doc = demo.contentDocument;
     const panel = doc?.querySelector('.magsafe-container');
@@ -410,6 +454,7 @@
     placeTb();
     if (scrollY > 40) root.classList.remove('intro');
     phone.classList.add('is-ready');
+    if (root.classList.contains('intro')) snapDisplay();
     measure();
     computePose(true);
   }
@@ -422,22 +467,47 @@
   let curPose = { ry: -24, rx: 7, scale: 0.4, shift: 32, focus: 0 };
   let ptrX = 0;
   let ptrY = 0;
+  let tiltX = 0, tiltY = 0;
   let poseRaf = 0;
+  let syncField = () => {};
 
   function renderPose(animateTheme) {
     const pWeight = reduceMotion ? 0 : (1 - curPose.focus) * (desktop.matches ? 1 : 0);
-    const ry = curPose.ry + ptrX * 4.5 * pWeight;
-    const rx = curPose.rx - ptrY * 3.2 * pWeight;
+    if (curPose.ry > -20 && phone.classList.contains('snapping')) {
+      phone.classList.remove('snapping');
+      root.classList.remove('intro');
+      contactTime = -Infinity;
+    }
+    const opening = smooth(clamp((68 - curPose.ry) / 92));
+    // Let each turn trace a shallow arc, with zero offset at each reading position.
+    const leg = curPose.ry < 162 ? (curPose.ry + 24) / 186 : (curPose.ry - 162) / 187;
+    const arc = reduceMotion ? 0 : Math.sin(Math.PI * clamp(leg)) ** 2;
+    const bank = arc * (curPose.ry < 162 ? 1 : -1);
+    const roll = opening * (desktop.matches ? 10 : 7) - 5 * bank;
+    const slide = bank * (desktop.matches ? 34 : 13);
+    const ry = curPose.ry + tiltX * 4.5 * pWeight;
+    const rx = curPose.rx - 6 * arc - tiltY * 3.2 * pWeight;
+
+    const sceneScale = curPose.scale * (1 - opening * 0.09 - 0.07 * arc);
+    syncField(roll, ry, sceneScale, slide);
 
     const isFlat = curPose.focus > 0.92;
     const settledFlat = isFlat && Math.abs(rx) < 0.25 && Math.abs(ry - 360) < 0.35;
 
     // Direct compositor writes — drop 3D matrix completely when settled flat so zoomed-in e-ink text is vector-sharp
-    phone.style.transform = settledFlat ? 'none' : `rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-    phoneScale.style.transform = `translate3d(0, ${curPose.shift.toFixed(1)}px, 0) scale(${curPose.scale.toFixed(4)})`;
+    phone.style.transform = settledFlat ? 'none' : `rotateZ(${roll.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+    phoneScale.style.transform = `translate3d(${slide.toFixed(1)}px, ${curPose.shift.toFixed(1)}px, 0) scale(${sceneScale.toFixed(4)})`;
 
+    const incidence = Math.sin(ry * Math.PI / 180);
+    if (!isFlat) {
+      const height = Math.sin(ry * Math.PI / 90) * 196 - rx * 3;
+      for (const rail of railLights) rail.style.translate = `0 ${height.toFixed(1)}px`;
+      for (const lens of lenses) {
+        lens.style.setProperty('--reflection', `${(incidence * 10).toFixed(1)}px ${(rx * .62).toFixed(1)}px`);
+      }
+    }
     if (phoneGlare) {
-      phoneGlare.style.transform = `translateX(${(Math.sin((ry * Math.PI) / 180) * 28).toFixed(1)}%)`;
+      phoneGlare.style.transform = `translateX(${(incidence * 35).toFixed(1)}%)`;
     }
     if (tbShadow) {
       tbShadow.style.opacity = clamp(1 - curPose.focus * 1.15).toFixed(3);
@@ -454,6 +524,7 @@
     if (front !== facingFront) {
       facingFront = front;
       phone.classList.toggle('is-front', front);
+      turn.classList.toggle('show-noise', front);
       front ? noise.start() : noise.stop();
     }
 
@@ -461,9 +532,16 @@
     firstUpdate = false;
   }
 
-  function stepPose() {
+  // Keep the same settling time on high-refresh and slower displays.
+  let lastPoseTime = 0;
+  function stepPose(now) {
     poseRaf = 0;
-    const ease = 0.16;
+    const dt = lastPoseTime ? clamp(now - lastPoseTime, 1, 160) : 16.67;
+    lastPoseTime = now;
+    const ease = 1 - Math.exp(-dt / 95);
+    const tiltEase = 1 - Math.exp(-dt / 150);
+    tiltX = lerp(tiltX, ptrX, tiltEase);
+    tiltY = lerp(tiltY, ptrY, tiltEase);
     curPose.ry = lerp(curPose.ry, targetPose.ry, ease);
     curPose.rx = lerp(curPose.rx, targetPose.rx, ease);
     curPose.scale = lerp(curPose.scale, targetPose.scale, ease);
@@ -473,6 +551,7 @@
     renderPose(true);
 
     const delta =
+      10 * (Math.abs(tiltX - ptrX) + Math.abs(tiltY - ptrY)) +
       Math.abs(curPose.ry - targetPose.ry) +
       Math.abs(curPose.rx - targetPose.rx) +
       Math.abs(curPose.scale - targetPose.scale) * 200 +
@@ -481,6 +560,7 @@
     if (delta > 0.08) {
       poseRaf = requestAnimationFrame(stepPose);
     } else {
+      lastPoseTime = 0;
       curPose = { ...targetPose };
       renderPose(true);
     }
@@ -497,7 +577,7 @@
     const b = list[Math.min(i + 1, list.length - 1)];
     const span = b.centre - a.centre;
     const raw = span > 0 ? clamp((y - a.centre) / span) : 0;
-    let t = smooth(clamp((raw - 0.16) / 0.68));
+    let t = smooth(clamp((raw - 0.06) / 0.88));
     if (reduceMotion) t = raw < 0.5 ? 0 : 1;
 
     const focus = lerp(a.focus, b.focus, t);
@@ -523,6 +603,7 @@
     if (immediate || reduceMotion) {
       cancelAnimationFrame(poseRaf);
       poseRaf = 0;
+      lastPoseTime = 0;
       curPose = { ...targetPose };
       renderPose(!immediate);
     } else if (!poseRaf) {
@@ -611,6 +692,22 @@
       ['Mail', 'linear-gradient(180deg, #4cb4ff, #1884ff)', APP_MARKS.mail, 'Re: Re: Re: quick question before EOD', 'now'],
       ['Instagram', 'linear-gradient(135deg, #f58529, #dd2a7b 55%, #8134af)', APP_MARKS.instagram, 'Someone you may know just joined', 'now'],
     ];
+    // Echo the same notifications at the snap and on the lock screen.
+    if (!reduceMotion) {
+      const echoes = document.createElement('div');
+      echoes.className = 'echoes';
+      echoes.setAttribute('aria-hidden', 'true');
+      for (const i of [0, 2, 1, 7]) {
+        const [app, bg, svg, text] = feed[i];
+        const echo = document.createElement('div');
+        echo.className = 'echo';
+        echo.style.setProperty('--c', bg);
+        echo.innerHTML = `<span class="note__icon">${svg}</span><span><b>${app}</b>${text}</span>`;
+        echoes.append(echo);
+      }
+      stage.append(echoes);
+    }
+
     const MAX = 5;
     let count = 0;
     let next = 0;
@@ -626,6 +723,13 @@
         `<span><span class="note__top"><span>${app}</span><span>${ago}</span></span>` +
         `<span class="note__text">${text}</span></span>`;
       stack.prepend(li);
+      if (buzz && !reduceMotion && count >= 3) {
+        // Slide older cards down together as the new one lands.
+        for (const card of Array.from(stack.children).slice(1, MAX)) {
+          card.animate([{ translate: '0 -60px' }, { translate: '0 0' }],
+            { duration: 320, easing: 'cubic-bezier(.18,.82,.24,1)' });
+        }
+      }
       while (stack.children.length > MAX) stack.lastElementChild.remove();
       count++;
       counter.textContent = count;
@@ -643,18 +747,26 @@
     return {
       start() {
         if (timer) return;
-        // Seed 3 realistic banners right away so the lock screen reads as noisy on frame 1
-        if (count === 0) {
+        if (reduceMotion) {
+          while (count < MAX) push(false);
+          return;
+        }
+        if (!count) {
           push(false);
           push(false);
         }
-        push(true);
-        timer = setInterval(() => {
-          if (!document.hidden) push(true);
-        }, 1250);
+        push();
+        // A short burst, then space arrivals out while the front stays visible.
+        const delays = [360, 460, 680, 940, 1600];
+        let beat = 0;
+        function arrive() {
+          if (!document.hidden) push();
+          timer = setTimeout(arrive, delays[Math.min(++beat, delays.length - 1)]);
+        }
+        timer = setTimeout(arrive, delays[0]);
       },
       stop() {
-        clearInterval(timer);
+        clearTimeout(timer);
         timer = null;
       },
     };
@@ -668,47 +780,222 @@
     $$('[data-date]').forEach((el) => (el.textContent = date));
   }
 
-  /* ---------- Snap, Pair, Glance (Stageshow Vignettes) ---------- */
-
-  function wireHowItWorks() {
-    const how = $('.how');
-    if (!how || reduceMotion) return;
-    const items = $$('.how__step', how);
-    items.forEach((step) => {
-      const btn = $('.how__canvas', step) || step;
-      const replay = () => {
-        step.style.setProperty('--delay', '0s');
-        step.classList.remove('is-play');
-        void step.offsetWidth;
-        step.classList.add('is-play');
-      };
-      btn.addEventListener('click', replay);
-    });
-    how.classList.add('how--ready');
-
-    if (!('IntersectionObserver' in window)) {
-      items.forEach((s) => s.classList.add('is-play'));
-      return;
-    }
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        const arriving = entries
-          .filter((e) => e.isIntersecting)
-          .map((e) => e.target)
-          .sort((a, b) => items.indexOf(a) - items.indexOf(b));
-        arriving.forEach((step, k) => {
-          step.style.setProperty('--delay', k * 0.14 + 's');
-          step.classList.add('is-play');
-          io.unobserve(step);
-        });
-      },
-      { threshold: 0.25 }
-    );
-    items.forEach((step) => io.observe(step));
+  // Reuse the constructed frame and graphite strips without duplicating IDs
+  // or sharing widget state with the tour.
+  function clonePhone() {
+    const copy = phone.cloneNode(true);
+    $$('.rail-light', copy).forEach(light => light.remove());
+    $('.phone__face--front', copy).remove();
+    copy.removeAttribute('id');
+    $$('[id]', copy).forEach(node => node.removeAttribute('id'));
+    copy.className = 'phone is-ready';
+    copy.style.transform = 'none';
+    copy.style.setProperty('--tb-x', puck.x + 'px');
+    copy.style.setProperty('--tb-y', puck.y + 'px');
+    copy.style.setProperty('--tb-w', puck.w + 'px');
+    copy.style.setProperty('--tb-h', puck.h + 'px');
+    return copy;
   }
 
-  /* ---------- Calm Field (Breathing Zen Ripples Behind Phone) ---------- */
+  /* ---------- Interactive setup cards ---------- */
+
+  function wireHowItWorks() {
+    const section = $('#how');
+    const scene = $('.how__stage', section);
+    const model = $('.how__model', section);
+    const shade = $('.how__shadow', section);
+    const core = $('.how__core', section);
+    const switches = $$('.vig-toggle', section);
+    const status = $('output', section);
+    const [snap, glance] = $$('.how__hit', section);
+    const caption = $('.how__glance + h3 + p', section);
+    const defaultCaption = caption.textContent;
+    const timers = new Set();
+    let automatic = !reduceMotion;
+    const previews = $$('.how__preview', section);
+    new ResizeObserver(([entry]) => {
+      const scale = Math.min(.44, entry.contentRect.width * .42 / puck.w);
+      previews[0].style.setProperty('--preview-scale', scale);
+    }).observe($('.how__pair', section));
+    let current = 0;
+    let puckLayer, ring, contact;
+
+    function preview(refresh) {
+      const selected = switches[current];
+      const count = switches.filter(input => input.checked).length;
+      const name = selected?.parentElement.textContent;
+      status.textContent = selected ? 'Showing ' + name : 'No screens selected';
+      glance.disabled = count < 2;
+      caption.textContent = count > 1 ? defaultCaption
+        : count ? name + ' · Enable another screen in Pair.' : 'Choose a screen in Pair.';
+      for (const live of previews) {
+        if (!live.contentWindow?.navigateToView) continue;
+        const doc = live.contentDocument;
+        $('.content', doc).style.visibility = selected ? '' : 'hidden';
+        if (selected) live.contentWindow.navigateToView(current);
+        $$('.page-indicator', doc).forEach((icon, i) => {
+          icon.style.visibility = switches[i].checked ? '' : 'hidden';
+        });
+        if (refresh && !reduceMotion) live.contentWindow.simulateEinkRefresh(false);
+      }
+    }
+
+    previews.forEach(view => view.addEventListener('load', () => preview(false)));
+    preview(false);
+    switches.forEach((input, i) => input.addEventListener('change', () => {
+      if (input.checked) current = i;
+      else if (i === current) current = switches.findIndex(item => item.checked);
+      preview(true);
+    }));
+    function nextScreen() {
+      for (let step = 0; step < switches.length; step++) {
+        current = (current + 1) % switches.length;
+        if (switches[current].checked) break;
+      }
+      preview(true);
+    }
+    glance.addEventListener('click', nextScreen);
+
+    function mount() {
+      const copy = clonePhone();
+      puckLayer = $('.phone__tb', copy);
+      contact = $('.phone__tbshadow', copy);
+      ring = document.createElement('div');
+      ring.className = 'how__ring';
+      $('.phone__face--back', copy).append(ring);
+      model.append(copy);
+    }
+
+    let lift = 0;
+    let frame = 0;
+    function draw() {
+      const width = scene.clientWidth;
+      const scale = Math.min(.58, width / 590) * (1 - .22 * lift);
+      const pose = `translate3d(${width * .16 * lift}px,${scale * PHONE.h / 2 - scene.clientHeight / 2 + 12 - lift * 14}px,0) rotateY(${-10 - 20 * lift}deg) scale3d(${scale},${scale},${scale})`;
+      model.style.transform = core.style.transform = pose;
+      puckLayer.style.transform = `translate3d(${-168 * lift}px,${-115 * lift}px,${23 + 172 * lift}px) rotateY(${12 * lift}deg) rotateZ(${-7 * lift}deg)`;
+      ring.style.opacity = smooth(clamp(lift * 1.6));
+      contact.style.opacity = (1 - lift) ** 3;
+      shade.style.transform = `translate3d(8px,10px,-8px) ${pose}`;
+      shade.style.opacity = .2;
+    }
+
+    function moveDisplay(to, duration = to ? 540 : 420) {
+      if (!puckLayer) return;
+      cancelAnimationFrame(frame);
+      const from = lift;
+      snap.setAttribute('aria-pressed', String(!to));
+      const start = performance.now();
+      function move(now) {
+        const t = reduceMotion ? 1 : clamp((now - start) / duration);
+        lift = lerp(from, to, to ? 1 - (1 - t) ** 3 : smooth(t));
+        draw();
+        if (t < 1) frame = requestAnimationFrame(move);
+      }
+      move(start);
+    }
+    snap.addEventListener('click', () => moveDisplay(Number(snap.getAttribute('aria-pressed') === 'true')));
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      mount();
+      draw();
+      new ResizeObserver(draw).observe(scene);
+    }, { rootMargin: '70% 0px' });
+    observer.observe(scene);
+
+    if (!automatic) return;
+
+    // One shared clock keeps the demos staggered. Leave the second
+    // half of each cycle still so there's time to read the screens.
+    const cards = $$('.how__canvas', section);
+    const visible = new Set();
+    let pending = null;
+    let firstSnap = true;
+    const watching = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const index = cards.indexOf(entry.target);
+        if (entry.intersectionRatio >= .5) visible.add(index);
+        else visible.delete(index);
+      }
+      restart();
+    }, { threshold: .5 });
+
+    function later(delay, action) {
+      const timer = setTimeout(() => {
+        timers.delete(timer);
+        if (automatic && !document.hidden) action();
+      }, delay);
+      timers.add(timer);
+    }
+
+    function cycle() {
+      const together = visible.size > 1;
+      if (visible.has(0)) {
+        later(350, () => {
+          moveDisplay(firstSnap ? 1 : .58, 920);
+          firstSnap = false;
+        });
+        later(1750, () => moveDisplay(0, 620));
+      }
+      if (visible.has(1)) {
+        const delay = together ? 3000 : 550;
+        later(delay, () => {
+          pending = (current + 1) % switches.length;
+          switches[pending].checked = false;
+          preview(false);
+        });
+        later(delay + 1250, () => {
+          current = pending;
+          switches[current].checked = true;
+          pending = null;
+          preview(false);
+        });
+      }
+      if (visible.has(2)) {
+        later(together ? 6700 : 1000, () => {
+          current = (current + 1) % switches.length;
+          preview(false);
+        });
+      }
+      later(together ? 14500 : 9800, cycle);
+    }
+
+    function restart() {
+      if (!automatic) return;
+      timers.forEach(clearTimeout);
+      timers.clear();
+      if (pending !== null) {
+        switches[pending].checked = true;
+        pending = null;
+        preview(false);
+      }
+      if (snap.getAttribute('aria-pressed') === 'false') moveDisplay(0, 620);
+      if (visible.size && !document.hidden) cycle();
+    }
+    document.addEventListener('visibilitychange', restart);
+
+    function takeOver(event) {
+      if (!automatic || !event.target.closest('.how__hit, .vig-row')) return;
+      if (event.type === 'focusin' && !event.target.matches(':focus-visible')) return;
+      automatic = false;
+      watching.disconnect();
+      document.removeEventListener('visibilitychange', restart);
+      timers.forEach(clearTimeout);
+      timers.clear();
+      if (event.target !== snap && snap.getAttribute('aria-pressed') === 'false') moveDisplay(0);
+      // Keep the switches exactly as they were when the visitor took over.
+      pending = null;
+      status.setAttribute('aria-live', 'polite');
+    }
+    status.setAttribute('aria-live', 'off');
+    section.addEventListener('focusin', takeOver);
+    section.addEventListener('click', takeOver, true);
+    cards.forEach(card => watching.observe(card));
+  }
+
+  /* ---------- Calm field ---------- */
 
   function wireCalmField() {
     const canvas = document.createElement('canvas');
@@ -718,18 +1005,15 @@
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const BREATH = 10000;
     let W = 0;
     let H = 0;
-    let baseCx = 0;
-    let baseCy = 0;
     let visible = true;
     let last = 0;
-    let calm = 1;
-    let held = 0;
-    let paperMix = turn.dataset.theme === 'ink' ? 0 : 1;
     let host = null;
     let rafId = 0;
+
+    const blue = root.classList.contains('blue');
+    let cx = 0, cy = 0, slide = 0, angle = 0, halfW = 0, halfH = 0;
 
     function size() {
       const want = desktop.matches && field ? field : stage;
@@ -740,55 +1024,42 @@
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      // Cache stage center relative to canvas host once on resize (zero DOM reads per frame)
-      const s = canvas.getBoundingClientRect();
-      const st = stage.getBoundingClientRect();
-      baseCx = st.left + st.width / 2 - s.left;
-      baseCy = st.top + st.height / 2 - s.top;
+      const bounds = stage.getBoundingClientRect();
+      const origin = canvas.getBoundingClientRect();
+      cx = bounds.left - origin.left + bounds.width / 2;
+      cy = bounds.top - origin.top + bounds.height / 2;
     }
 
-    function ring(x, y, w, h, r) {
-      r = Math.min(r, w / 2, h / 2);
-      ctx.beginPath();
-      ctx.moveTo(x + r, y);
-      ctx.arcTo(x + w, y, x + w, y + h, r);
-      ctx.arcTo(x + w, y + h, x, y + h, r);
-      ctx.arcTo(x, y + h, x, y, r);
-      ctx.arcTo(x, y, x + w, y, r);
-      ctx.closePath();
-      ctx.stroke();
-    }
-
+    // Offset each rounded outline from the phone. A soft pulse moves
+    // outward as the spacing slowly expands and contracts.
     function draw(t) {
-      if (!W || !H) return;
       ctx.clearRect(0, 0, W, H);
-      const cx = baseCx;
-      const cy = baseCy + curPose.shift;
-      const cosY = Math.max(0.24, Math.abs(Math.cos((curPose.ry * Math.PI) / 180)));
-      const hw = (PHONE.w * curPose.scale * cosY) / 2;
-      const hh = (PHONE.h * curPose.scale) / 2;
-      const ink = turn.dataset.theme === 'ink';
-
-      calm += ((facingFront ? 0.28 : 1) - calm) * 0.08;
-      paperMix += ((ink ? 0 : 1) - paperMix) * (reduceMotion ? 1 : 0.09);
-      const live = reduceMotion ? 0.5 : (1 - Math.cos((t / BREATH) * Math.PI * 2)) / 2;
-      if (calm > 0.95) held = live;
-      const breath = calm > 0.95 ? live : held;
-      const gap = 30 + breath * 6;
+      const strength = 1 - smooth(clamp((curPose.ry - 5) / 110));
+      if (!strength || !halfW) return;
+      const elapsed = t - contactTime;
+      const cycle = ((Number.isFinite(elapsed) ? Math.max(0, elapsed) : t) % 10000) / 10000;
+      // Four seconds expanding, six releasing. Contact sends one brighter wave.
+      const breath = reduceMotion ? 0.5 : smooth(cycle < 0.4 ? cycle / 0.4 : (1 - cycle) / 0.6);
+      const settle = smooth(clamp((elapsed + 120) / 620));
+      const gap = (desktop.matches ? 28 : 21) + 5 * breath;
+      const reach = desktop.matches ? Math.min(W * 0.35, 540) : W * 0.66;
+      ctx.save();
+      ctx.translate(cx + slide, cy + curPose.shift);
+      ctx.rotate(angle);
+      ctx.strokeStyle = blue ? '#c3e2ff' : '#f6d6b6';
       ctx.lineWidth = 1;
-      const r = Math.round(lerp(244, 31, paperMix));
-      const g = Math.round(lerp(237, 25, paperMix));
-      const b = Math.round(lerp(230, 22, paperMix));
-      const rgb = `${r}, ${g}, ${b}`;
-      const peak = lerp(0.075, 0.06, paperMix);
-      const reach = Math.max(W, H) * 0.72;
-      for (let off = 26 + breath * 12; off < reach; off += gap) {
-        const a = peak * calm * Math.pow(1 - off / reach, 1.65);
-        if (a < 0.004) break;
-        ctx.strokeStyle = `rgba(${rgb}, ${a.toFixed(3)})`;
-        ring(cx - hw - off, cy - hh - off, (hw + off) * 2, (hh + off) * 2, Math.min(hw, hh) * 0.35 + off * 0.9);
+      for (let off = 24 + breath * 10; off < reach; off += gap) {
+        const pulse = reduceMotion ? 0.5 : (1 + Math.cos(off / 43 - cycle * 4 * Math.PI)) / 2;
+        const wave = Math.max(0, 1 - Math.abs(off - elapsed * 0.34) / 95);
+        const light = (0.11 + 0.1 * pulse) * (0.22 + 0.78 * settle) + 0.54 * wave * wave;
+        ctx.globalAlpha = strength * light * (1 - off / reach) ** 1.65;
+        const x = halfW + off;
+        const y = halfH + off;
+        ctx.beginPath();
+        ctx.roundRect(-x, -y, 2 * x, 2 * y, halfW * 0.35 + off);
+        ctx.stroke();
       }
+      ctx.restore();
     }
 
     function frame(t) {
@@ -798,6 +1069,7 @@
       if (t - last >= minInterval) {
         last = t;
         draw(t);
+        if (curPose.ry >= 115) return;
       }
       rafId = requestAnimationFrame(frame);
     }
@@ -812,8 +1084,19 @@
       }
     }
 
+    function refreshField() {
+      if (reduceMotion) draw(0);
+      else if (curPose.ry < 115 && !rafId) syncLoop();
+    };
+    syncField = (roll, ry, scale, offset) => {
+      slide = offset;
+      angle = roll * Math.PI / 180;
+      halfW = PHONE.w * scale * Math.max(0.24, Math.abs(Math.cos(ry * Math.PI / 180))) / 2;
+      halfH = PHONE.h * scale / 2;
+      refreshField();
+    };
     size();
-    addEventListener('resize', () => { size(); if (visible) draw(performance.now()); });
+    addEventListener('resize', () => { size(); refreshField(); });
     document.addEventListener('visibilitychange', syncLoop);
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(([e]) => {
@@ -821,14 +1104,7 @@
         syncLoop();
       }).observe(turn);
     }
-    if (reduceMotion) {
-      const still = () => { if (visible) draw(0); };
-      addEventListener('scroll', () => requestAnimationFrame(still), { passive: true });
-      addEventListener('resize', still);
-      still();
-    } else {
-      syncLoop();
-    }
+    refreshField();
   }
 
   /* ---------- Choose Who Gets Through (FLIP Chip Animation) ---------- */
@@ -839,6 +1115,116 @@
     void tb.offsetWidth;
     tb.classList.add('is-refreshing');
     setTimeout(swap, 110);
+  }
+
+  // Every sender also exists as a paper slip behind the display. Held slips
+  // rest out of focus; chosen ones come sharp and slide into the screen.
+  function wireSlips(host, chips, on) {
+    const layer = document.createElement('div');
+    layer.className = 'waiting';
+    layer.setAttribute('aria-hidden', 'true');
+    // Position as a share of the display: x is the side it peeks out from.
+    const SPOTS = [
+      [-1, -0.36, -5], [1, -0.38, 4], [-1, -0.02, 3], [1, -0.2, 5],
+      [-1, -0.22, -4], [1, 0.08, -3], [-1, 0.16, 4], [1, 0.33, 3],
+    ];
+    const slips = new Map();
+    chips.forEach((c, i) => {
+      const el = document.createElement('div');
+      el.className = 'slip';
+      el.dataset.side = SPOTS[i][0] < 0 ? 'left' : 'right';
+      el.innerHTML = CHIP_ICONS[c.dataset.icon] + '<span><b></b><span></span></span>';
+      $('b', el).textContent = c.dataset.name;
+      $('span span', el).textContent = c.dataset.msg;
+      layer.append(el);
+      slips.set(c, el);
+    });
+    host.prepend(layer);
+
+    let spread = [0, 0]; // left, right
+    let tall = 0;
+    let started = reduceMotion;
+    const pose = (i, out = 0, scale = 1) => {
+      const [side, y, turn] = SPOTS[i];
+      return `translate(${(side * (spread[side < 0 ? 0 : 1] + out)).toFixed(1)}px, ${(y * tall).toFixed(1)}px) rotate(${turn}deg) scale(${scale})`;
+    };
+    const resting = (i) => ({ opacity: 0.5, filter: 'blur(2.6px)', transform: pose(i, 0, 0.94) });
+    const inside = (i) => ({ opacity: 0, filter: 'blur(0px)', transform: `translate(0, ${(SPOTS[i][1] * tall * 0.5).toFixed(1)}px) rotate(0deg) scale(0.8)` });
+
+    function settle(c) {
+      const i = chips.indexOf(c);
+      Object.assign(slips.get(c).style, on(c) ? inside(i) : resting(i));
+    }
+
+    function layout() {
+      const box = $('.tb', host).offsetWidth;
+      if (!box) return;
+      const slip = layer.firstChild.offsetWidth;
+      // Let most of each slip show, without reaching the trays or the screen edge.
+      const area = host.getBoundingClientRect();
+      const middle = area.left + area.width / 2;
+      const copy = $('.bins', host.parentElement).getBoundingClientRect();
+      const beside = copy.right < area.left + 1;
+      const limits = [middle - (beside ? copy.right + 18 : 5), root.clientWidth - middle - 5];
+      spread = limits.map((room) => Math.max(0, Math.min(box / 2 + slip * 0.2, room - slip / 2)));
+      tall = box * 508 / 340;
+      if (started) chips.forEach(settle);
+    }
+
+    function animate(el, frames, options) {
+      const now = getComputedStyle(el);
+      const from = { opacity: now.opacity, filter: now.filter === 'none' ? 'blur(0px)' : now.filter, transform: now.transform, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' };
+      el.getAnimations().forEach((a) => a.cancel());
+      el.animate([from, ...frames], options);
+    }
+
+    function move(c) {
+      const i = chips.indexOf(c);
+      const el = slips.get(c);
+      if (reduceMotion || !started || !el.animate) return started && settle(c);
+      const sharp = { opacity: 1, filter: 'blur(0px)' };
+      if (on(c)) {
+        animate(el, [
+          { ...sharp, transform: pose(i, 6, 1), offset: 0.34, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' },
+          { ...inside(i), opacity: 1, offset: 0.92 },
+          inside(i),
+        ], { duration: 620 });
+      } else {
+        animate(el, [
+          { ...sharp, transform: pose(i, 14, 1), offset: 0.3, easing: 'linear' },
+          { ...sharp, transform: pose(i, 14, 1), offset: 0.48, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+          resting(i),
+        ], { duration: 1500 });
+      }
+      settle(c);
+    }
+
+    // First sight: the messages arrive sharp and loud, then lose focus one by one.
+    function arrive() {
+      started = true;
+      layout();
+      chips.filter((c) => !on(c)).forEach((c, n) => {
+        const i = chips.indexOf(c);
+        slips.get(c).animate([
+          { opacity: 0, filter: 'blur(0px)', transform: pose(i, -70, 0.9), easing: 'cubic-bezier(0.23, 1, 0.32, 1)' },
+          { opacity: 1, filter: 'blur(0px)', transform: pose(i, 16, 1.02), offset: 0.24 },
+          { opacity: 1, filter: 'blur(0px)', transform: pose(i, 16, 1.02), offset: 0.5, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' },
+          resting(i),
+        ], { duration: 2300, delay: n * 110, fill: 'backwards' });
+      });
+    }
+
+    layout();
+    if ('ResizeObserver' in window) new ResizeObserver(layout).observe(host);
+    if (!started) {
+      const seen = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        arrive();
+      }, { threshold: 0.5 });
+      seen.observe($('.tb', host));
+    }
+    return { move };
   }
 
   function wireHeld() {
@@ -862,6 +1248,8 @@
       const ico = $('.chip__ico', c);
       if (ico && CHIP_ICONS[c.dataset.icon]) ico.innerHTML = CHIP_ICONS[c.dataset.icon];
     });
+
+    const slips = wireSlips($('.split__device', sec), chips, on);
 
     function render() {
       const through = chips.filter(on).sort((a, b) => a.dataset.i - b.dataset.i);
@@ -912,6 +1300,7 @@
       }
 
       c.focus();
+      slips.move(c);
       flashTb(tb, render);
     }));
     render();
@@ -1155,25 +1544,49 @@
     shot.insertBefore(layers, tb);
 
     const TILTS = [[13, 18], [9, 11], [15, 6], [10, 15], [17, 21]];
-    // Whisper-subtle natural ambient light (zero glowing halo behind reflective e-paper)
-    const SKIES = [
-      ['rgba(232, 188, 142, 0.055)', 'rgba(232, 188, 142, 0.018)'], // 07:00 Dawn warm hint
-      ['rgba(196, 214, 222, 0.048)', 'rgba(196, 214, 222, 0.014)'], // 09:15 Morning daylight
-      ['rgba(220, 224, 222, 0.042)', 'rgba(220, 224, 222, 0.012)'], // 13:00 Midday neutral
-      ['rgba(224, 154, 114, 0.055)', 'rgba(224, 154, 114, 0.018)'], // 18:30 Evening warmth
-      ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)'],                      // 23:00 Night (0 nits, pitch quiet)
+    // Light through the day: [hour, dawn, day, gold, night]. Values between rows are blended.
+    const LIGHT = [
+      [0, 0, 0, 0, 1], [4.5, 0, 0, 0, 1], [6, 0.65, 0, 0, 0.35], [7, 1, 0.1, 0, 0],
+      [9.25, 0.3, 0.8, 0, 0], [12, 0, 1, 0, 0], [14.5, 0, 0.95, 0.1, 0], [17, 0, 0.4, 0.75, 0],
+      [18.5, 0, 0, 1, 0], [20, 0, 0, 0.3, 0.7], [21.5, 0, 0, 0, 1], [24, 0, 0, 0, 1],
     ];
+    const skies = $$('.sky', daySky);
+    const panes = $$('.sky-pane', daySky);
+    const skyWindow = $('.sky-window', daySky);
+    const [warmTint, dimTint, sideShade] = $$('.tb__light i', tb);
+    const castShadow = $('.tb__shadow', day);
+
+    // Half a degree is two minutes of sun: too small to see, and it spares
+    // repainting the full-width light on every frame.
+    let litAt = -1;
+    function lightRoom(clockDeg) {
+      if (Math.abs(clockDeg - litAt) < 0.5) return;
+      litAt = clockDeg;
+      const hour = clockDeg / 15;
+      const k = Math.max(1, LIGHT.findIndex((row) => row[0] >= hour));
+      const a = LIGHT[k - 1];
+      const b = LIGHT[k];
+      const t = (hour - a[0]) / (b[0] - a[0]);
+      const [dawn, noon, gold, night] = [1, 2, 3, 4].map((n) => lerp(a[n], b[n], t));
+      [dawn, noon, gold, night].forEach((v, n) => { skies[n].style.opacity = v.toFixed(3); });
+      [Math.min(1, dawn + gold), noon, night].forEach((v, n) => { panes[n].style.opacity = v.toFixed(3); });
+
+      // The sun's side of the ring: -1 left, 1 right. Light lands opposite, longer when it is low.
+      const rad = (clockDeg * Math.PI) / 180;
+      const side = -Math.sin(rad);
+      const low = side * side;
+      skyWindow.style.transform = `translate3d(${(-side * 9).toFixed(2)}%, ${(low * 5).toFixed(2)}%, 0) skewX(${(side * 24).toFixed(2)}deg) scale(${(1 + low * 0.12).toFixed(3)}, ${(1 - low * 0.1).toFixed(3)})`;
+      castShadow.style.transform = `translateZ(-2px) translate(${(-side * 17 + 3).toFixed(2)}%, ${(10 - low * 4).toFixed(2)}%)`;
+      castShadow.style.opacity = (1 - night * 0.45).toFixed(3);
+      warmTint.style.opacity = (dawn * 0.26 + gold * 0.5).toFixed(3);
+      dimTint.style.opacity = (night * 0.16).toFixed(3);
+      sideShade.style.opacity = (low * 0.5 * (1 - night)).toFixed(3);
+      sideShade.style.transform = `translateX(${(side * 25).toFixed(2)}%)`;
+    }
 
     const applyAtmosphere = (i) => {
       shot.style.setProperty('--tilt-x', TILTS[i][0] + 'deg');
       shot.style.setProperty('--tilt-y', TILTS[i][1] + 'deg');
-      const [core, mid] = SKIES[i];
-      if (daySky) {
-        daySky.style.setProperty('--sky-core', core);
-        daySky.style.setProperty('--sky-mid', mid);
-      }
-      dial.style.setProperty('--sky-core', core);
-      dial.style.setProperty('--sky-mid', mid);
       if (dayPhaseText) {
         dayPhaseText.textContent = `${daySteps[i].dataset.phase} · ${daySteps[i].dataset.time}`;
       }
@@ -1200,6 +1613,7 @@
       lit.style.strokeDasharray = `${angle.toFixed(2)} 360`;
       const isNightTime = clockDeg < 90 || clockDeg > 285;
       dial.classList.toggle('is-night', isNightTime);
+      lightRoom(clockDeg);
     }
 
     // Authentic e-ink update: clock & view swap together ONLY on the refresh frame
@@ -1241,8 +1655,19 @@
 
     function selectMoment(i, instant = false) {
       cancelMomentum();
-      place(moments[i]);
       show(i, instant);
+      if (reduceMotion || instant) return place(moments[i]);
+      // Carry the sun, and its light, round to the chosen hour the short way.
+      const from = angle;
+      const delta = shortestDelta(from, moments[i]);
+      const start = performance.now();
+      const duration = 520 + Math.abs(delta) * 3.2;
+      const glide = (now) => {
+        const t = clamp((now - start) / duration);
+        place(t < 1 ? from + delta * (1 - (1 - t) ** 3) : moments[i]);
+        momentumRaf = t < 1 ? requestAnimationFrame(glide) : 0;
+      };
+      momentumRaf = requestAnimationFrame(glide);
     }
 
     const go = (d, instant = false) => selectMoment((current + d + daySteps.length) % daySteps.length, instant);
@@ -1409,6 +1834,68 @@
         syncPlayback();
       }, { threshold: 0.2 }).observe(daySection);
     }
+  }
+
+  /* ---------- Closing scene: the opening phone, at rest ---------- */
+
+  function wireRest() {
+    const host = $('#rest');
+    const section = host?.closest('.cta');
+    if (!host || !('IntersectionObserver' in window)) return;
+
+    function mount() {
+      const plane = document.createElement('div');
+      plane.className = 'rest__plane';
+      [26, 62, 106, 158, 218, 286].forEach((out, n) => {
+        const ring = document.createElement('i');
+        ring.className = 'rest__ring';
+        ring.style.cssText = `--out:${out}px;--n:${n};--faint:${(0.34 * (1 - n / 6.6)).toFixed(3)}`;
+        plane.append(ring);
+      });
+      const shadow = document.createElement('div');
+      shadow.className = 'rest__shadow';
+      const body = document.createElement('div');
+      body.className = 'rest__phone';
+      const core = document.createElement('div');
+      core.className = 'rest__core';
+
+      const copy = clonePhone();
+      const tb = $('.day .tb').cloneNode(true);
+      tb.className = 'tb';
+      $$('.tb__view:not([data-view="4"]), .tb__nav, .tb__flash, .tb__focus-pill, .tb__light', tb).forEach((el) => el.remove());
+      $('.tb__view', tb).classList.add('is-on');
+      $('.tb__view', tb).innerHTML = '<p class="tb__quote">Nothing needs you <em>right now.</em></p>';
+      $('.tb__clock', tb).textContent = '9:41 PM';
+      $('.phone__tbface', copy).replaceChildren(tb);
+      body.append(core, copy);
+      plane.append(shadow, body);
+      host.append(plane);
+
+      const size = () => {
+        // The tilted phone covers about 670 x 575 at full size. On wide screens it
+        // may use the space above and below its row.
+        const spare = innerWidth >= 820 ? 100 : 30;
+        const s = Math.min(host.clientWidth / 670, (host.clientHeight + spare) / 575, 0.94);
+        plane.style.transform = `rotateX(50deg) rotateZ(-27deg) scale3d(${s}, ${s}, ${s})`;
+      };
+      size();
+      new ResizeObserver(size).observe(host);
+    }
+
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      mount();
+      if (reduceMotion) return;
+      section.classList.add('is-waiting');
+      const seen = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        seen.disconnect();
+        section.classList.replace('is-waiting', 'is-settling');
+      }, { threshold: 0.45 });
+      seen.observe(host);
+    }, { rootMargin: '70% 0px' });
+    near.observe(section);
   }
 
   /* ---------- Integrations Interactive E-Ink Glance Preview (Domain-Authentic Artifacts) ---------- */
@@ -1704,6 +2191,7 @@
   wireHowItWorks();
   wireDay();
   wireHeld();
+  wireRest();
   wireCraftLight();
   wireStack();
   wireDrawing();

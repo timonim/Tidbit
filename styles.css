@@ -1863,3 +1863,9 @@ html:not(.flat)[data-light="night"] .epaper-night-veil { opacity: 1; }
         transition: none !important;
     }
 }
+
+/* Reflected key light follows the landing page phone, never the e-ink face. */
+html[data-layer="back"] .lens-glass::after {
+    translate: var(--reflection, 0 0);
+    background: radial-gradient(circle, #f5fbffb3, #abcfff52 38%, transparent 72%);
+}

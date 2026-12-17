@@ -28,6 +28,9 @@
     <link rel="stylesheet" href="home.css">
     <script>
         document.documentElement.classList.add('js');
+        if (new URLSearchParams(location.search).get('palette') === 'blue') {
+            document.documentElement.classList.add('blue');
+        }
         if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
             document.documentElement.classList.add('intro');
         }
@@ -66,8 +69,6 @@
                 <div class="stage__scene">
                     <div class="phone-scale" id="phoneScale">
                         <div class="phone" id="phone">
-                            <div class="phone__edges" id="phoneEdges" aria-hidden="true"></div>
-
                             <div class="phone__face phone__face--back">
                                 <iframe class="phone__demo" id="backDemo" src="tidbit.html?flat&amp;layer=back&amp;hi=auto" title="" tabindex="-1" aria-hidden="true" scrolling="no"></iframe>
                                 <div class="phone__glare" aria-hidden="true"></div>
@@ -109,6 +110,9 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- Last on purpose: Firefox drops the TidBit from its 3D sort when these come first -->
+                            <div class="phone__edges" id="phoneEdges" aria-hidden="true"></div>
                         </div>
                     </div>
                     <div class="phone-shadow" id="phoneShadow" aria-hidden="true"></div>
@@ -117,8 +121,8 @@
 
             <div class="steps" id="steps">
                 <article class="step step--hero" data-ry="-24" data-rx="7">
-                    <h1 class="display hero-reveal hero-reveal--lead">The back of your iPhone, in e-ink.</h1>
-                    <p class="lede hero-reveal hero-reveal--sub">Snaps onto MagSafe. Leave your phone face down.</p>
+                    <h1 class="display hero-reveal hero-reveal--lead">Face down.<br><span class="focus-line">In focus.</span></h1>
+                    <p class="lede hero-reveal hero-reveal--sub">Your next meeting, the weather, and what’s playing. On a MagSafe e-ink display for iPhone.</p>
                     <div class="actions hero-reveal hero-reveal--cta">
                         <a href="tidbit.html" class="btn">
                             <span>Try TidBit</span>
@@ -193,116 +197,63 @@
             </div>
         </section>
 
-        <section class="section" id="how" data-theme="sand">
+        <section class="section" id="how" data-theme="sand" aria-labelledby="setup-title">
             <header class="section__head">
-                <h2 class="title">Setting up TidBit</h2>
+                <h2 class="title" id="setup-title">Three steps to quiet.</h2>
             </header>
             <ol class="how">
-                <li class="how__step" data-replay>
-                    <button type="button" class="how__canvas how__canvas--snap" aria-label="Snap: replay animation">
+                <li class="how__step">
+                    <div class="how__canvas">
                         <span class="how__index" aria-hidden="true">01</span>
-                        <div class="vig vig-snap" aria-hidden="true">
-                            <div class="vig-phone">
-                                <div class="vig-plateau">
-                                    <span class="vig-lens vig-lens--top"></span>
-                                    <span class="vig-lens vig-lens--bot"></span>
-                                    <span class="vig-lens vig-lens--mid"></span>
-                                    <span class="vig-flash"></span>
-                                    <span class="vig-mic"></span>
-                                    <span class="vig-lidar"></span>
-                                </div>
-                                <div class="vig-glass">
-                                    <span class="vig-ring"></span>
-                                    <span class="vig-ring-pulse"></span>
-                                    <span class="vig-tab"></span>
-                                </div>
-                            </div>
-                            <div class="vig-puck">
-                                <div class="vig-puck__screen">
-                                    <span class="vig-puck__top"><b>9:41 AM</b><span>14 days</span></span>
-                                    <span class="vig-puck__date"><strong>26</strong><span><em>Nov</em><b>Thursday</b></span></span>
-                                    <span class="vig-puck__pill"><span>Next · 11:30</span><b>Client Meeting</b></span>
-                                    <span class="vig-puck__ev"><b>14:30</b><span>Project Review</span></span>
-                                </div>
-                            </div>
+                        <div class="how__stage" aria-hidden="true" inert>
+                            <div class="how__shadow"></div>
+                            <div class="how__core"></div>
+                            <div class="how__model"></div>
                         </div>
-                    </button>
+                        <button class="how__hit" type="button" aria-label="Snap TidBit on or off the phone" aria-pressed="true"></button>
+                    </div>
                     <h3>Snap</h3>
-                    <p>Attaches with MagSafe. No case needed.</p>
+                    <p>TidBit snaps onto your iPhone with MagSafe.</p>
                 </li>
-                <li class="how__step" data-replay>
-                    <button type="button" class="how__canvas how__canvas--pair" aria-label="Pair: replay animation">
+                <li class="how__step">
+                    <div class="how__canvas how__pair">
                         <span class="how__index" aria-hidden="true">02</span>
-                        <div class="vig vig-pair" aria-hidden="true">
-                            <div class="vig-sheet">
-                                <span class="vig-sheet__grab"></span>
-                                <div class="vig-sheet__head">
-                                    <strong>TidBit</strong>
-                                    <span class="vig-sheet__status">14 days</span>
-                                </div>
-                                <div class="vig-sheet__rows">
-                                    <div class="vig-row"><span>Today</span><span class="vig-toggle is-on"></span></div>
-                                    <div class="vig-row"><span>Shortlist</span><span class="vig-toggle is-on"></span></div>
-                                    <div class="vig-row"><span>Music</span><span class="vig-toggle is-on"></span></div>
-                                    <div class="vig-row"><span>Focus</span><span class="vig-toggle is-on"></span></div>
-                                </div>
+                        <div class="vig-sheet" role="group" aria-label="Preview TidBit screens">
+                            <span class="vig-sheet__grab"></span>
+                            <div class="vig-sheet__head">
+                                <strong>TidBit</strong>
+                                <output class="vig-sheet__status" aria-live="polite">Showing Today</output>
                             </div>
-                            <div class="vig-sat">
-                                <div class="vig-sat__screen">
-                                    <span class="vig-sat__bar">9:41 AM</span>
-                                    <span class="vig-sat__date"><strong>26</strong><span>Nov · Thu</span></span>
-                                    <span class="vig-sat__pill"><span>Next · 11:30</span><b>Client Meeting</b></span>
-                                    <span class="vig-sat__ev"><b>14:30</b><span>Project Review</span></span>
-                                </div>
+                            <div class="vig-sheet__rows">
+                                <label class="vig-row">Today<input type="checkbox" role="switch" class="vig-toggle" checked></label>
+                                <label class="vig-row">Shortlist<input type="checkbox" role="switch" class="vig-toggle" checked></label>
+                                <label class="vig-row">Music<input type="checkbox" role="switch" class="vig-toggle" checked></label>
+                                <label class="vig-row">Focus<input type="checkbox" role="switch" class="vig-toggle" checked></label>
                             </div>
                         </div>
-                    </button>
+                        <iframe class="how__preview" src="tidbit.html?flat&amp;layer=tidbit" loading="lazy" aria-hidden="true" tabindex="-1" title="Paired screen preview"></iframe>
+                    </div>
                     <h3>Pair</h3>
-                    <p>Pick what reaches the back over Bluetooth.</p>
+                    <p>Pair over Bluetooth and choose your screens.</p>
                 </li>
-                <li class="how__step" data-replay>
-                    <button type="button" class="how__canvas how__canvas--glance" aria-label="Glance: replay animation">
+                <li class="how__step">
+                    <div class="how__canvas how__glance">
                         <span class="how__index" aria-hidden="true">03</span>
-                        <div class="vig vig-glance" aria-hidden="true">
-                            <div class="vig-desk-phone">
-                                <div class="vig-desk-plateau">
-                                    <span class="vig-desk-lens vig-desk-lens--tl"></span>
-                                    <span class="vig-desk-lens vig-desk-lens--bl"></span>
-                                    <span class="vig-desk-lens vig-desk-lens--mr"></span>
-                                    <span class="vig-desk-flash"></span>
-                                    <span class="vig-desk-lidar"></span>
-                                </div>
-                                <div class="vig-desk-puck">
-                                    <div class="vig-desk-screen">
-                                        <div class="vig-face vig-face--a">
-                                            <span class="vig-cu__bar"><b>9:41 AM</b><span>14 days</span></span>
-                                            <span class="vig-cu__head"><strong>26</strong><span><em>Nov</em><b>Thursday</b></span></span>
-                                            <span class="vig-cu__pill"><span>Next · 11:30</span><em>Studio B</em><b>Client Meeting</b></span>
-                                            <span class="vig-cu__ev"><b>14:30</b><span>Project Review</span></span>
-                                            <span class="vig-cu__ev"><b>16:00</b><span>Team Coffee</span></span>
-                                        </div>
-                                        <div class="vig-face vig-face--b">
-                                            <span class="vig-cu__bar"><b>9:41 AM</b><span>14 days</span></span>
-                                            <span class="vig-cu__head"><strong>02</strong><span><em>Shortlist</em><b>People you chose</b></span></span>
-                                            <span class="vig-cu__msg"><b>Emma: Running five minutes late</b><span>2m ago</span></span>
-                                            <span class="vig-cu__msg"><b>Standup moved to room 4</b><span>10m ago</span></span>
-                                            <span class="vig-cu__foot">14 held · next check 5:00 PM</span>
-                                        </div>
-                                        <div class="vig-closeup__flash"></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </button>
+                        <iframe class="how__preview" src="tidbit.html?flat" loading="lazy" aria-hidden="true" tabindex="-1" title="Face-down phone"></iframe>
+                        <button class="how__hit" type="button" aria-label="Show next selected screen"></button>
+                    </div>
                     <h3>Glance</h3>
-                    <p>Leave your phone face down.</p>
+                    <p aria-live="polite">See what matters with your phone face down.</p>
                 </li>
             </ol>
             <div class="rail-dots" data-rail-dots=".how" aria-label="Slide navigation"></div>
         </section>
 
         <section class="section section--day" id="day" data-theme="ink">
-            <div class="day-sky" id="daySky" aria-hidden="true"></div>
+            <div class="day-sky" id="daySky" aria-hidden="true">
+                <i class="sky sky--dawn"></i><i class="sky sky--day"></i><i class="sky sky--gold"></i><i class="sky sky--night"></i>
+                <div class="sky-window"><i class="sky-pane sky-pane--warm"></i><i class="sky-pane sky-pane--day"></i><i class="sky-pane sky-pane--moon"></i></div>
+            </div>
             <div class="day">
                 <div class="day__panel">
                     <h2 class="sr-only">A day with TidBit</h2>
@@ -354,7 +305,6 @@
                 </div>
 
                 <div class="dial" id="dial" aria-label="24-hour day dial. Drag around the ring or pick a time.">
-                    <div class="dial__atmos" aria-hidden="true"></div>
                     <svg class="dial__ring" viewBox="0 0 680 680" aria-hidden="true">
                         <!-- Subtle outer astronomical halo & day/night horizon axis -->
                         <circle class="dial__outer-ring" cx="340" cy="340" r="286"/>
@@ -469,6 +419,7 @@
                                     </div>
                                 </div>
                                 <div class="tb__flash"></div>
+                                <div class="tb__light"><i></i><i></i><i></i></div>
                                 <div class="tb__sheen"></div>
                             </div>
                         </div>
@@ -958,7 +909,7 @@
         <section class="cta" id="cta" data-theme="ink">
             <div class="cta__inner">
                 <div class="cta__hero">
-                    <h2 class="display display--cta">Try TidBit live</h2>
+                    <h2 class="display display--cta">Less phone.<br><span class="rest-line">More presence.</span></h2>
                     <p class="lede cta__lede">Test daylight, desk lamp, and 0-nit night modes in the interactive studio.</p>
                     <div class="cta__actions">
                         <a href="tidbit.html" class="btn btn--lg">
@@ -967,6 +918,8 @@
                         </a>
                     </div>
                 </div>
+
+                <div class="rest" id="rest" aria-hidden="true" inert></div>
 
                 <nav class="cta__jump" aria-label="Open studio directly to a screen">
                     <a class="cta__row" href="tidbit.html?screen=combined">
